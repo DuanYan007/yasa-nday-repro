@@ -29,7 +29,14 @@ ARGS[CVE-2025-6773]="lightrag https://github.com/HKUDS/LightRAG 44daf515016d3082
 # whose entry attribute is HTTP (it passes the f-string at line 992).
 VIA[CVE-2025-6773]=document_routes.py:992
 ARGS[CVE-2025-6854]="chatchat https://github.com/chatchat-space/Langchain-Chatchat v0.3.1 python taint-flow-python-default - libs/chatchat-server/chatchat/server|openai_routes.py 268 files"
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854)
+# The whole package is 600 entrypoints, ~23 min, and needs a larger JS heap than Node's default
+# (shoot with NODE_OPTIONS=--max-old-space-size=6144).
+ARGS[CVE-2026-73498]="mcp-atlassian https://github.com/sooperset/mcp-atlassian 4067d1db4097755cc6add87f95fe3f0746c98c0b python taint-flow-python-default - src/mcp_atlassian|confluence/attachments.py 638 upload_attachment"
+TMO[CVE-2026-73498]=3000
+# Same package, same commit, same scan as CVE-2026-73498: the Jira side (update_issue -> jira/attachments.py:386).
+ARGS[CVE-2026-77253]="mcp-atlassian https://github.com/sooperset/mcp-atlassian 4067d1db4097755cc6add87f95fe3f0746c98c0b python taint-flow-python-default - src/mcp_atlassian|jira/attachments.py 386 update_issue"
+TMO[CVE-2026-77253]=3000
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253)
 
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)

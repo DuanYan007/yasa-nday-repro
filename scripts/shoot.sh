@@ -23,7 +23,7 @@ say "\$ git -C targets/$id/src checkout --detach $ref && git -C targets/$id/src 
 git -C "targets/$id/src" checkout -q --detach "$ref" && git -C "targets/$id/src" rev-parse HEAD
 printf '\n'
 
-say "\$ ${MODE[$cve]:+YASA_ENTRYPOINT_MODE=${MODE[$cve]} }YASA_TIMEOUT=${TMO[$cve]:-1200} bash scripts/run_target.sh $id $url $ref \\"
+say "\$ ${NODE_OPTIONS:+NODE_OPTIONS=$NODE_OPTIONS }${MODE[$cve]:+YASA_ENTRYPOINT_MODE=${MODE[$cve]} }YASA_TIMEOUT=${TMO[$cve]:-1200} bash scripts/run_target.sh $id $url $ref \\"
 say "      $lang $pack $rule_disp $subdir"
 start=$(date +%s)
 export YASA_ENTRYPOINT_MODE="${MODE[$cve]:-}"

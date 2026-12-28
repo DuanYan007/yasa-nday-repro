@@ -1,6 +1,6 @@
 # 使用 YASA 复现的 N-day 漏洞（Python / Go）
 
-[antgroup/YASA-Engine](https://github.com/antgroup/YASA-Engine) 开源共建计划 [「YASA 漏洞复现实践」任务（#57）](https://github.com/antgroup/YASA-Engine/issues/57) 的提交材料。认领记录：[#57 评论（5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8118496305)、[#57 评论（CVE-2025-7404）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8136195196)。
+[antgroup/YASA-Engine](https://github.com/antgroup/YASA-Engine) 开源共建计划 [「YASA 漏洞复现实践」任务（#57）](https://github.com/antgroup/YASA-Engine/issues/57) 的提交材料。认领记录：[#57 评论（5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8118496305)、[#57 评论（CVE-2025-7404）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8136195196)、[#57 评论（第二批 5 个，认领与报告链接同一条）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8137661775)。
 
 | CVE | 目标项目（stars） | 语言 | 类型 | 入口 → sink | 报告 |
 |---|---|---|---|---|---|
@@ -15,6 +15,8 @@
 | CVE-2024-8524（CVSS 7.5） | [AgentScope](https://github.com/modelscope/agentscope) `d3fdc148`（38k+） | Python | 路径穿越 → 任意 JSON 文件读取 | `_read_examples` → `open` | [报告](CVE-2024-8524_agentscope_python.md) |
 | CVE-2025-6773（CVSS 5.3） | [LightRAG](https://github.com/HKUDS/LightRAG) `44daf515`（41k+） | Python | 路径穿越 → 任意文件写入 | `upload_to_input_dir` → `open(path, "wb")` | [报告](CVE-2025-6773_lightrag_python.md) |
 | CVE-2025-6854（CVSS 4.3） | [Langchain-Chatchat](https://github.com/chatchat-space/Langchain-Chatchat) `v0.3.1`（38k+） | Python | 路径穿越 → 任意文件写入 | `files`（`POST /v1/files`）→ `open(path, "wb")` | [报告](CVE-2025-6854_langchain-chatchat_python.md) |
+| CVE-2026-73498（CVSS 7.7） | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian) `4067d1db`（6.2k+） | Python | 路径穿越 → 任意文件读取并外传（MCP 工具） | `upload_attachment`（`confluence_upload_attachment`）→ `open(path, "rb")` | [报告](CVE-2026-73498_mcp-atlassian_python.md) |
+| CVE-2026-77253（CVSS 7.1） | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian) `4067d1db`（6.2k+） | Python | 路径穿越 → 任意文件读取并外传（MCP 工具） | `update_issue`（`attachments` 字段）→ `open(path, "rb")` | [报告](CVE-2026-77253_mcp-atlassian_python.md) |
 
 ## 环境
 
@@ -25,11 +27,11 @@
 | 解析器 | `deps/uast4py/uast4py`、`deps/uast4go/uast4go` |
 | 操作系统 | Ubuntu 24.04 x86_64 |
 
-十一个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default`），没有编写任何自定义 source/sink。其中十个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完），见 `rules/`。漏洞版本均取修复提交之前的代码。
+十三个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default`），没有编写任何自定义 source/sink。其中十个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完），见 `rules/`。漏洞版本均取修复提交之前的代码。
 
 ## 目录
 
-- `CVE-*.md`：十一份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
+- `CVE-*.md`：十三份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
 - `evidence/<CVE>/`：`yasa.log`（控制台输出）、`report.sarif`（原始报告）、`findings.tsv`（finding 列表）、`meta.txt`（目标 commit 与规则）、`scan_summary.json`。本地绝对路径已替换为 `$VULN`。每个目录都与同名的 `screenshots/<CVE>.png` 来自同一次运行。
 - `screenshots/<CVE>.png`：终端复现截图（已内嵌在各报告第 4 节）。
 - `rules/`：CVE-2025-7404 使用的规则文件（示例规则文件 + 1 个 `entrypoints` 项）。
@@ -37,7 +39,7 @@
 
 ## 与 #57 报告模板的对应
 
-十一份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
+十三份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
 
 | 模板项 | 报告中的位置 |
 |---|---|
@@ -56,7 +58,7 @@
 
 ## 通用流程
 
-十一个漏洞按同一套流程复现，可以直接套用到其他 CVE：
+十三个漏洞按同一套流程复现，可以直接套用到其他 CVE：
 
 1. 从 advisory 读出目标项目、影响版本和修复提交，取修复提交的父提交（或 advisory 标注的最后一个漏洞版本）作为复现版本。
 2. 用修复提交的 diff 定位漏洞函数所在目录，只对该目录做定向扫描（全仓扫描慢且噪声大）；目录本身仍然很大时，用规则文件的 `entrypoints` + `--entrypointMode ONLY_CUSTOM` 只分析 diff 涉及的入口（CVE-2025-7404）。

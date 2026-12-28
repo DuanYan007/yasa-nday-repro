@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # For each CVE: open a real xterm window, run the live reproduction there, capture that
 # window only (never the whole screen), then let the window close.
-# Usage: bash scripts/shoot_all.sh [CVE ...]        (default: all five, in order)
+# Usage: bash scripts/shoot_all.sh [CVE ...]        (default: every CVE in ORDER)
+#        NODE_OPTIONS / YASA_WORKERS etc. are inherited by the window; TMO[cve] in cve_table.sh
+#        raises the scan timeout for long targets.
 set -uo pipefail
 export DISPLAY="${DISPLAY:-:1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,9 +23,11 @@ for cve in "${list[@]}"; do
         -fa "Ubuntu Sans Mono" -fs "$FS" -bg '#1c1c1e' -fg '#e8e8e8' -cr '#e8e8e8' \
         -e bash "$ROOT/scripts/shoot.sh" "$cve" >/dev/null 2>&1 &
   n=0; wid=""
+  # wait up to twice the scan timeout (TMO, default 1200 s) plus a margin, in 0.5 s ticks
+  limit=$(( 2 * ${TMO[$cve]:-1200} + 120 ))
   until wid=$(wid_of "YASA N-day repro $cve"); [ -n "$wid" ] && [ -f "$ROOT/evidence/shots/$cve.done" ]; do
     sleep 0.5; n=$((n+1))
-    if [ $n -ge 2400 ]; then echo "  timeout waiting for run"; break; fi
+    if [ $n -ge $limit ]; then echo "  timeout waiting for run"; break; fi
   done
   [ -n "$wid" ] || { echo "  window not found"; continue; }
   sleep 2   # let the final lines repaint
