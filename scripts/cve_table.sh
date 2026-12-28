@@ -62,7 +62,27 @@ VIA[CVE-2023-37477]=firewalld.go:152
 # 1Panel again (v1.10.10-lts-2): orderBy -> GORM Order through the WithOrderRuleBy closure; ONLY_CUSTOM as above.
 ARGS[CVE-2024-39907]="1panel https://github.com/1Panel-dev/1Panel 034158771695b8dd696d37f7ca6b8bd77c05ba0a golang taint-flow-golang-default rules/rule_config_1panel_39907.json |common.go 116 SearchCommand"
 MODE[CVE-2024-39907]=ONLY_CUSTOM
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907)
+# 2026-12-28 sixth batch, Go line. go-fastdfs v1.4.4: net/http handler reached through a channel
+# consumer (queueUpload) -> one `entrypoints` item, default entrypoint mode (29 files, 3 min; the
+# same scan with ONLY_CUSTOM takes 5 s). Five flows reach http_upload.go:388 (path / filename /
+# rename params of the same form); pin the transcript to the one that carries the custom `path`
+# into `folder` (line 366), which is what the fix strips `.` from.
+GFD=https://github.com/sjqzhang/go-fastdfs
+ARGS[CVE-2023-1800]="go-fastdfs $GFD 47e903905cb11348a0789a04ebd68029f329af32 golang taint-flow-golang-default rules/rule_config_go-fastdfs_1800.json |http_upload.go 388 upload"
+VIA[CVE-2023-1800]=http_upload.go:366
+# CHAOS v5.0.1 (master before the fix merge): gin routes are self-collected, stock rule file only.
+# Three flows reach client_service.go:97 (the whole bound form / the same via handleFilename); the
+# filename advisory is pinned to the flow through handleFilename (line 95), the BuildClient one
+# prints the shortest flow (c.ShouldBindWith -> BuildClient -> fmt.Sprintf -> exec.Command).
+CHAOS=https://github.com/tiagorlampert/CHAOS
+ARGS[CVE-2024-30850]="chaos $CHAOS 8963de253a5b329f352c7a84f1ad450b55071c58 golang taint-flow-golang-default - |client_service.go 97 generateBinaryPostHandler"
+ARGS[CVE-2024-33434]="chaos $CHAOS 8963de253a5b329f352c7a84f1ad450b55071c58 golang taint-flow-golang-default - |client_service.go 97 generateBinaryPostHandler"
+VIA[CVE-2024-33434]=client_service.go:95
+# casdoor v1.103.0 (beego routes self-collected, stock rule file only). Scanned on the tagged
+# release instead of the fix parent 3128e68d: that commit had moved to the `github.com/beego/beego`
+# import path, which the stock beego collector does not recognise (1 entrypoint, 0 sources).
+ARGS[CVE-2022-44942]="casdoor https://github.com/casdoor/casdoor v1.103.0 golang taint-flow-golang-default - |local_file_system.go 87 DeleteResource"
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942)
 
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)
