@@ -36,7 +36,16 @@ TMO[CVE-2026-73498]=3000
 # Same package, same commit, same scan as CVE-2026-73498: the Jira side (update_issue -> jira/attachments.py:386).
 ARGS[CVE-2026-77253]="mcp-atlassian https://github.com/sooperset/mcp-atlassian 4067d1db4097755cc6add87f95fe3f0746c98c0b python taint-flow-python-default - src/mcp_atlassian|jira/attachments.py 386 update_issue"
 TMO[CVE-2026-77253]=3000
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253)
+# 2026-12-28 fourth batch, Go line (goshs, net/http behind a custom mux wrapper). The stock Go pack
+# collects no net/http routes and collects nothing at all without a `main` in the scanned tree, so
+# the scan covers the whole repository (67 files, ~30 s) and rules/rule_config_goshs.json (the
+# example rule file + 3 `entrypoints` items naming the handlers; sources and sinks unchanged)
+# supplies the entries. Same version and scan for all three CVEs; only the printed finding differs.
+GS=https://github.com/patrickhener/goshs
+ARGS[CVE-2026-35471]="goshs $GS 1b130f28ce89780776b9392cdb633a1131b509df golang taint-flow-golang-default rules/rule_config_goshs.json |handler.go 691 deleteFile"
+ARGS[CVE-2026-35392]="goshs $GS 1b130f28ce89780776b9392cdb633a1131b509df golang taint-flow-golang-default rules/rule_config_goshs.json |updown.go 49 put"
+ARGS[CVE-2026-35393]="goshs $GS 1b130f28ce89780776b9392cdb633a1131b509df golang taint-flow-golang-default rules/rule_config_goshs.json |updown.go 113 upload"
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393)
 
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)

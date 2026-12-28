@@ -17,6 +17,9 @@
 | CVE-2025-6854（CVSS 4.3） | [Langchain-Chatchat](https://github.com/chatchat-space/Langchain-Chatchat) `v0.3.1`（38k+） | Python | 路径穿越 → 任意文件写入 | `files`（`POST /v1/files`）→ `open(path, "wb")` | [报告](CVE-2025-6854_langchain-chatchat_python.md) |
 | CVE-2026-73498（CVSS 7.7） | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian) `4067d1db`（6.2k+） | Python | 路径穿越 → 任意文件读取并外传（MCP 工具） | `upload_attachment`（`confluence_upload_attachment`）→ `open(path, "rb")` | [报告](CVE-2026-73498_mcp-atlassian_python.md) |
 | CVE-2026-77253（CVSS 7.1） | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian) `4067d1db`（6.2k+） | Python | 路径穿越 → 任意文件读取并外传（MCP 工具） | `update_issue`（`attachments` 字段）→ `open(path, "rb")` | [报告](CVE-2026-77253_mcp-atlassian_python.md) |
+| CVE-2026-35471（CVSS 9.8） | [goshs](https://github.com/patrickhener/goshs) `1b130f28`（1k+） | Go | 路径穿越 → 任意文件/目录删除 | `deleteFile` → `os.RemoveAll` | [报告](CVE-2026-35471_goshs_go.md) |
+| CVE-2026-35392（CVSS 9.8） | [goshs](https://github.com/patrickhener/goshs) `1b130f28`（1k+） | Go | 路径穿越 → 任意文件写入 | `put`（PUT 上传）→ `os.Create` | [报告](CVE-2026-35392_goshs_go.md) |
+| CVE-2026-35393（CVSS 9.8） | [goshs](https://github.com/patrickhener/goshs) `1b130f28`（1k+） | Go | 路径穿越 → 任意文件写入 | `upload`（POST multipart 上传）→ `os.Create` | [报告](CVE-2026-35393_goshs_go.md) |
 
 ## 环境
 
@@ -27,19 +30,19 @@
 | 解析器 | `deps/uast4py/uast4py`、`deps/uast4go/uast4go` |
 | 操作系统 | Ubuntu 24.04 x86_64 |
 
-十三个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default`），没有编写任何自定义 source/sink。其中十个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完），见 `rules/`。漏洞版本均取修复提交之前的代码。
+十六个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default`），没有编写任何自定义 source/sink。其中十二个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完）；goshs 的三个共用 `rules/rule_config_goshs.json`（示例规则文件 + 3 个 `entrypoints` 项点名三个 net/http handler，入口模式仍为默认的 `BOTH`），都见 `rules/`。漏洞版本均取修复提交之前的代码。
 
 ## 目录
 
-- `CVE-*.md`：十三份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
+- `CVE-*.md`：十六份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
 - `evidence/<CVE>/`：`yasa.log`（控制台输出）、`report.sarif`（原始报告）、`findings.tsv`（finding 列表）、`meta.txt`（目标 commit 与规则）、`scan_summary.json`。本地绝对路径已替换为 `$VULN`。每个目录都与同名的 `screenshots/<CVE>.png` 来自同一次运行。
 - `screenshots/<CVE>.png`：终端复现截图（已内嵌在各报告第 4 节）。
-- `rules/`：CVE-2025-7404 使用的规则文件（示例规则文件 + 1 个 `entrypoints` 项）。
+- `rules/`：带 `entrypoints` 项的规则文件——`rule_config_calibre-web_7404.json`（+1 项）、`rule_config_goshs.json`（+3 项）。
 - `scripts/`：截图里用到的包装脚本——`run_target.sh` 负责 clone / checkout 并调用 YASA，`show_evidence.py` 从 SARIF 中打印指定 finding；`shoot.sh` / `shoot_all.sh` 是生成截图的脚本。
 
 ## 与 #57 报告模板的对应
 
-十三份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
+十六份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
 
 | 模板项 | 报告中的位置 |
 |---|---|
@@ -58,10 +61,10 @@
 
 ## 通用流程
 
-十三个漏洞按同一套流程复现，可以直接套用到其他 CVE：
+十六个漏洞按同一套流程复现，可以直接套用到其他 CVE：
 
 1. 从 advisory 读出目标项目、影响版本和修复提交，取修复提交的父提交（或 advisory 标注的最后一个漏洞版本）作为复现版本。
-2. 用修复提交的 diff 定位漏洞函数所在目录，只对该目录做定向扫描（全仓扫描慢且噪声大）；目录本身仍然很大时，用规则文件的 `entrypoints` + `--entrypointMode ONLY_CUSTOM` 只分析 diff 涉及的入口（CVE-2025-7404）。
+2. 用修复提交的 diff 定位漏洞函数所在目录，只对该目录做定向扫描（全仓扫描慢且噪声大）；目录本身仍然很大时，用规则文件的 `entrypoints` + `--entrypointMode ONLY_CUSTOM` 只分析 diff 涉及的入口（CVE-2025-7404）。Go 项目有两点不同：扫描范围里必须有 `main()`（否则引擎一个入口都不收集，规则文件的 `entrypoints` 也不生效），net/http 项目的路由引擎也不采集——goshs 的做法是整仓扫描（体积小）并用 `entrypoints` 点名三个 handler。
 3. 按 `sinkInfo.sinkAttribute` 过滤出漏洞类型，再用 `entrypoint.functionName` 对准 advisory 提到的接口，按 `(文件, 行)` 去重。
 4. 对照漏洞版本源码和修复提交，确认污点流的 source、传播和 sink 与 advisory 描述一致。
 
@@ -86,10 +89,19 @@ node -r tsx/cjs src/main.ts \
   --ruleConfigFile /path/to/rules/rule_config_calibre-web_7404.json \
   --entrypointMode ONLY_CUSTOM \
   --report ./report --workerCount 8
+
+# goshs 的三个 CVE 共用一次扫描：整仓（含 main），规则文件是示例文件 + 3 个 entrypoints 项，入口模式为默认值：
+node -r tsx/cjs src/main.ts \
+  --language golang \
+  --sourcePath /path/to/goshs \
+  --checkerPackIds taint-flow-golang-default \
+  --ruleConfigFile /path/to/rules/rule_config_goshs.json \
+  --report ./report --workerCount 8
 ```
 
 其余目标的命令见各自报告的"复现步骤"。所有漏洞均为已公开并已修复的历史漏洞，本仓库只包含静态分析结果，不包含可运行的利用代码。
 
 ## 过程中发现的 YASA 引擎问题
 
-在尝试复现 Java 项目（Apache Kylin，CVE-2022-44621）时发现：`getJavaMainEntryPointAndSource` 遍历 package/class 成员图时缺少 visited 集合，两个类互相 `@Autowired` 时扫描会永久挂起或抛出 `RangeError`，并且其后的 Spring 入口收集不会执行，整份扫描 0 结果。该问题另行向 YASA-Engine 反馈，不在本仓库范围内。
+- Go 入口收集的两处限制（复现 goshs 时确认，见 CVE-2026-35471 报告 2.3）：扫描范围里没有 `main` 函数时 `go-default-taint-checker` 直接返回，连规则文件里写明的 `entrypoints` 也不会加载；自带规则包没有 net/http 路由（`http.HandleFunc` / `http.Handle` / `ServeHTTP`）的入口采集，经自定义 mux 注册的 handler 只能靠规则文件点名。
+- 在尝试复现 Java 项目（Apache Kylin，CVE-2022-44621）时发现：`getJavaMainEntryPointAndSource` 遍历 package/class 成员图时缺少 visited 集合，两个类互相 `@Autowired` 时扫描会永久挂起或抛出 `RangeError`，并且其后的 Spring 入口收集不会执行，整份扫描 0 结果。该问题另行向 YASA-Engine 反馈，不在本仓库范围内。
