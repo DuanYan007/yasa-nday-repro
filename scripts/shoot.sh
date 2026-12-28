@@ -23,10 +23,11 @@ say "\$ git -C targets/$id/src checkout --detach $ref && git -C targets/$id/src 
 git -C "targets/$id/src" checkout -q --detach "$ref" && git -C "targets/$id/src" rev-parse HEAD
 printf '\n'
 
-say "\$ YASA_TIMEOUT=1200 bash scripts/run_target.sh $id $url $ref \\"
-say "      $lang $pack '' $subdir"
+say "\$ ${MODE[$cve]:+YASA_ENTRYPOINT_MODE=${MODE[$cve]} }YASA_TIMEOUT=1200 bash scripts/run_target.sh $id $url $ref \\"
+say "      $lang $pack $rule_disp $subdir"
 start=$(date +%s)
-YASA_TIMEOUT=1200 bash scripts/run_target.sh "$id" "$url" "$ref" "$lang" "$pack" "" "$subdir" > "$log" 2>&1
+export YASA_ENTRYPOINT_MODE="${MODE[$cve]:-}"
+YASA_TIMEOUT=1200 bash scripts/run_target.sh "$id" "$url" "$ref" "$lang" "$pack" "$rule" "$subdir" > "$log" 2>&1
 status=$?
 # Keep this run's outputs next to its screenshot: evidence/shot_runs/<CVE>/ is exactly the run
 # shown in screenshots/<CVE>.png (several CVEs share one evidence/runs/ dir and would overwrite).
@@ -38,7 +39,8 @@ printf 'exit=%d  ·  elapsed %ds  ·  YASA console output, Analysis Overview sec
 awk '/Analysis Overview/{f=1} f{print} f&&/^=+$/{exit}' "$run/yasa.log"
 printf '\n'
 
-say "\$ python3 -I scripts/show_evidence.py $relrun $suffix $line $entry --sarif-only"
-python3 -I scripts/show_evidence.py "$run" "$suffix" "$line" "$entry" --sarif-only | sed '$d'
+via_arg=(); [ -n "${VIA[$cve]:-}" ] && via_arg=(--via "${VIA[$cve]}")
+say "\$ python3 -I scripts/show_evidence.py $relrun $suffix $line $entry${via_arg[1]:+ --via ${VIA[$cve]}} --sarif-only"
+python3 -I scripts/show_evidence.py "$run" "$suffix" "$line" "$entry" "${via_arg[@]}" --sarif-only | sed '$d'
 touch "$ROOT/evidence/shots/$cve.done"
 while [ ! -f "$ROOT/evidence/shots/$cve.captured" ]; do sleep 0.2; done

@@ -6,6 +6,8 @@
 #   checker-pack defaults to the "<language>-default" taint pack
 #   rule-config  defaults to the engine's example rule config for that language
 #   subdir       optional path inside the repo; restricts the scan to that directory
+# Env: YASA_TIMEOUT (seconds, default 3600), YASA_WORKERS (default 8),
+#      YASA_ENTRYPOINT_MODE (BOTH default / ONLY_CUSTOM / SELF_COLLECT)
 set -euo pipefail
 id=$1; url=$2; ref=$3; lang=$4
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,10 +24,10 @@ subdir=${7:-}
 src="$root/targets/$id/src"
 if [ ! -d "$src/.git" ]; then
   mkdir -p "$root/targets/$id"
-  if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
-    git clone -q "$url" "$src"
+  if git ls-remote --exit-code "$url" --tags --heads "$ref" >/dev/null 2>&1; then
+    git clone -q --depth 1 --branch "$ref" "$url" "$src"    # a tag or branch: a shallow clone is enough
   else
-    git clone -q --depth 1 --branch "$ref" "$url" "$src"
+    git clone -q "$url" "$src"                               # a commit SHA (short or full): needs the history
   fi
 fi
 git -C "$src" checkout -q --detach "$ref"
@@ -44,17 +46,21 @@ scan_path="$src${subdir:+/$subdir}"
   echo "pack=$pack"
   echo "rule=$rule"
   echo "subdir=${subdir:-.}"
+  echo "entrypointMode=${YASA_ENTRYPOINT_MODE:-BOTH}"
   echo "date=$(date -Is)"
 } > "$run/meta.txt"
 echo "[run_target] $id @ $ref ($sha) path=${subdir:-.} lang=$lang pack=$pack -> $run"
 
 start=$(date +%s)
 set +e
+# YASA_ENTRYPOINT_MODE (optional) restricts or adds entrypoints: ONLY_CUSTOM takes them from the
+# rule file's `entrypoints` list only.
 timeout "${YASA_TIMEOUT:-3600}" "$root/scripts/yasa.sh" \
   --sourcePath "$scan_path" \
   --checkerPackIds "$pack" \
   --language "$lang" \
   --ruleConfigFile "$rule" \
+  ${YASA_ENTRYPOINT_MODE:+--entrypointMode "$YASA_ENTRYPOINT_MODE"} \
   --report "$run/report" \
   --workerCount "${YASA_WORKERS:-8}" > "$run/yasa.log" 2>&1
 status=$?
