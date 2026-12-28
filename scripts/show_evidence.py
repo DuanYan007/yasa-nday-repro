@@ -13,11 +13,13 @@ enters a new file and the call site just before it, the steps around --via, and 
 are printed; each omitted run is marked with its size and line range. The full flow is in the SARIF.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LONG_FLOW, HEAD, TAIL = 28, 6, 6
+# SHOW_EVIDENCE_LONG_FLOW lowers the threshold for screenshots whose flow would not fit the window.
+LONG_FLOW, HEAD, TAIL = int(os.environ.get("SHOW_EVIDENCE_LONG_FLOW", "28")), 6, 6
 
 
 def main() -> None:

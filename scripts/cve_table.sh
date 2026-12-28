@@ -45,7 +45,24 @@ GS=https://github.com/patrickhener/goshs
 ARGS[CVE-2026-35471]="goshs $GS 1b130f28ce89780776b9392cdb633a1131b509df golang taint-flow-golang-default rules/rule_config_goshs.json |handler.go 691 deleteFile"
 ARGS[CVE-2026-35392]="goshs $GS 1b130f28ce89780776b9392cdb633a1131b509df golang taint-flow-golang-default rules/rule_config_goshs.json |updown.go 49 put"
 ARGS[CVE-2026-35393]="goshs $GS 1b130f28ce89780776b9392cdb633a1131b509df golang taint-flow-golang-default rules/rule_config_goshs.json |updown.go 113 upload"
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393)
+# 2026-12-28 fifth batch, Go line: goshs v2 (module goshs.de/goshs/v2), same custom mux, one entrypoint.
+ARGS[CVE-2026-66063]="goshs2 https://github.com/goshs-labs/goshs ddd2eb9470237e68f0d6c828dd75173708e60277 golang taint-flow-golang-default rules/rule_config_goshs_v2_66063.json |updown.go 149 upload"
+# gin-vue-admin again, stock rule file only (v2.8.8 release commit added the `..` checks).
+ARGS[CVE-2026-22786]="gin-vue-admin $GVA 567a8eb9bb89f30b6d5a2849c5270f89f155bff7 golang taint-flow-golang-default - server|breakpoint_continue.go 87 BreakpointContinueFinish"
+# zoraxy: net/http handlers registered on a custom managed router -> one `entrypoints` item.
+# Four flows reach sshprox.go:178 (ipaddr / port / username all come from the form); pin the transcript
+# to the one that carries username into connAddr (line 169), i.e. the ssh command string.
+ARGS[CVE-2024-52010]="zoraxy https://github.com/tobychui/zoraxy e79a70b7acfa45c2445aff9d60e4e7525c89fec8 golang taint-flow-golang-default rules/rule_config_zoraxy_52010.json src|sshprox.go 178 HandleCreateProxySession"
+VIA[CVE-2024-52010]=sshprox.go:169
+# 1Panel v1.4.2: gin entries are self-collected (364), but the full BOTH run did not finish in 1700 s (263/364,
+# under concurrent load); the advisory names the endpoint, so ONLY_CUSTOM analyses just OperateIPRule (4 s).
+ARGS[CVE-2023-37477]="1panel https://github.com/1Panel-dev/1Panel 1d6f1b0ef302dad2f6dd1e6bb23f6d5b86c74e59 golang taint-flow-golang-default rules/rule_config_1panel_37477.json |cmd.go 99 OperateIPRule"
+MODE[CVE-2023-37477]=ONLY_CUSTOM
+VIA[CVE-2023-37477]=firewalld.go:152
+# 1Panel again (v1.10.10-lts-2): orderBy -> GORM Order through the WithOrderRuleBy closure; ONLY_CUSTOM as above.
+ARGS[CVE-2024-39907]="1panel https://github.com/1Panel-dev/1Panel 034158771695b8dd696d37f7ca6b8bd77c05ba0a golang taint-flow-golang-default rules/rule_config_1panel_39907.json |common.go 116 SearchCommand"
+MODE[CVE-2024-39907]=ONLY_CUSTOM
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907)
 
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)
