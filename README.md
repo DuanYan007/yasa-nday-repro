@@ -10,6 +10,11 @@
 | CVE-2024-31457 | [gin-vue-admin](https://github.com/flipped-aurora/gin-vue-admin) `7bc7c305`（25k+） | Go | 路径穿越 → 任意文件覆盖 | `AutoPlug` → `os.OpenFile` | [报告](CVE-2024-31457_gin-vue-admin_go.md) |
 | CVE-2025-66410 | [gin-vue-admin](https://github.com/flipped-aurora/gin-vue-admin) `cf022f49`（25k+） | Go | 路径穿越 → 任意文件删除 | `RemoveChunk` → `os.RemoveAll` | [报告](CVE-2025-66410_gin-vue-admin_go.md) |
 | CVE-2025-7404（Medium） | [Calibre-Web](https://github.com/janeczku/calibre-web) `5f76bc3b`（18.7k+） | Python | OS 命令注入（CWE-78） | `ajax_config` → `check_unrar` → `subprocess.Popen` | [报告](CVE-2025-7404_calibre-web_python.md) |
+| CVE-2024-8537（CVSS 9.1） | [AgentScope](https://github.com/modelscope/agentscope) `6178c29b`（38k+） | Python | 路径穿越 → 任意文件删除 | `_delete_workflow` → `os.remove` | [报告](CVE-2024-8537_agentscope_python.md) |
+| CVE-2024-8551（CVSS 9.1） | [AgentScope](https://github.com/modelscope/agentscope) `d3fdc148`（38k+） | Python | 路径穿越 → 工作流文件读写 | `_save_workflow` / `_load_workflow` → `open` | [报告](CVE-2024-8551_agentscope_python.md) |
+| CVE-2024-8524（CVSS 7.5） | [AgentScope](https://github.com/modelscope/agentscope) `d3fdc148`（38k+） | Python | 路径穿越 → 任意 JSON 文件读取 | `_read_examples` → `open` | [报告](CVE-2024-8524_agentscope_python.md) |
+| CVE-2025-6773（CVSS 5.3） | [LightRAG](https://github.com/HKUDS/LightRAG) `44daf515`（41k+） | Python | 路径穿越 → 任意文件写入 | `upload_to_input_dir` → `open(path, "wb")` | [报告](CVE-2025-6773_lightrag_python.md) |
+| CVE-2025-6854（CVSS 4.3） | [Langchain-Chatchat](https://github.com/chatchat-space/Langchain-Chatchat) `v0.3.1`（38k+） | Python | 路径穿越 → 任意文件写入 | `files`（`POST /v1/files`）→ `open(path, "wb")` | [报告](CVE-2025-6854_langchain-chatchat_python.md) |
 
 ## 环境
 
@@ -20,11 +25,11 @@
 | 解析器 | `deps/uast4py/uast4py`、`deps/uast4go/uast4go` |
 | 操作系统 | Ubuntu 24.04 x86_64 |
 
-六个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default`），没有编写任何自定义 source/sink。其中五个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完），见 `rules/`。漏洞版本均取修复提交之前的代码。
+十一个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default`），没有编写任何自定义 source/sink。其中十个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完），见 `rules/`。漏洞版本均取修复提交之前的代码。
 
 ## 目录
 
-- `CVE-*.md`：六份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
+- `CVE-*.md`：十一份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
 - `evidence/<CVE>/`：`yasa.log`（控制台输出）、`report.sarif`（原始报告）、`findings.tsv`（finding 列表）、`meta.txt`（目标 commit 与规则）、`scan_summary.json`。本地绝对路径已替换为 `$VULN`。每个目录都与同名的 `screenshots/<CVE>.png` 来自同一次运行。
 - `screenshots/<CVE>.png`：终端复现截图（已内嵌在各报告第 4 节）。
 - `rules/`：CVE-2025-7404 使用的规则文件（示例规则文件 + 1 个 `entrypoints` 项）。
@@ -32,7 +37,7 @@
 
 ## 与 #57 报告模板的对应
 
-六份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
+十一份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
 
 | 模板项 | 报告中的位置 |
 |---|---|
@@ -51,7 +56,7 @@
 
 ## 通用流程
 
-六个漏洞按同一套流程复现，可以直接套用到其他 CVE：
+十一个漏洞按同一套流程复现，可以直接套用到其他 CVE：
 
 1. 从 advisory 读出目标项目、影响版本和修复提交，取修复提交的父提交（或 advisory 标注的最后一个漏洞版本）作为复现版本。
 2. 用修复提交的 diff 定位漏洞函数所在目录，只对该目录做定向扫描（全仓扫描慢且噪声大）；目录本身仍然很大时，用规则文件的 `entrypoints` + `--entrypointMode ONLY_CUSTOM` 只分析 diff 涉及的入口（CVE-2025-7404）。
@@ -81,7 +86,7 @@ node -r tsx/cjs src/main.ts \
   --report ./report --workerCount 8
 ```
 
-其余五个目标的命令见各自报告的"复现步骤"。所有漏洞均为已公开并已修复的历史漏洞，本仓库只包含静态分析结果，不包含可运行的利用代码。
+其余目标的命令见各自报告的"复现步骤"。所有漏洞均为已公开并已修复的历史漏洞，本仓库只包含静态分析结果，不包含可运行的利用代码。
 
 ## 过程中发现的 YASA 引擎问题
 

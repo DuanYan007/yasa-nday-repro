@@ -23,11 +23,12 @@ say "\$ git -C targets/$id/src checkout --detach $ref && git -C targets/$id/src 
 git -C "targets/$id/src" checkout -q --detach "$ref" && git -C "targets/$id/src" rev-parse HEAD
 printf '\n'
 
-say "\$ ${MODE[$cve]:+YASA_ENTRYPOINT_MODE=${MODE[$cve]} }YASA_TIMEOUT=1200 bash scripts/run_target.sh $id $url $ref \\"
+say "\$ ${MODE[$cve]:+YASA_ENTRYPOINT_MODE=${MODE[$cve]} }YASA_TIMEOUT=${TMO[$cve]:-1200} bash scripts/run_target.sh $id $url $ref \\"
 say "      $lang $pack $rule_disp $subdir"
 start=$(date +%s)
 export YASA_ENTRYPOINT_MODE="${MODE[$cve]:-}"
-YASA_TIMEOUT=1200 bash scripts/run_target.sh "$id" "$url" "$ref" "$lang" "$pack" "$rule" "$subdir" > "$log" 2>&1
+# TMO[cve] (cve_table.sh) raises the timeout for targets whose scan takes longer than 20 minutes.
+YASA_TIMEOUT="${TMO[$cve]:-1200}" bash scripts/run_target.sh "$id" "$url" "$ref" "$lang" "$pack" "$rule" "$subdir" > "$log" 2>&1
 status=$?
 # Keep this run's outputs next to its screenshot: evidence/shot_runs/<CVE>/ is exactly the run
 # shown in screenshots/<CVE>.png (several CVEs share one evidence/runs/ dir and would overwrite).

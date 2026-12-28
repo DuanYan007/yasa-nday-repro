@@ -3,8 +3,9 @@
 # file under the vuln/ root. MODE[cve] (optional) is passed to YASA as --entrypointMode.
 # VIA[cve] (optional) is a "<file suffix>:<line>" the displayed flow must pass through, used when
 # several flows reach the same sink and the shortest is not the one the CVE is about.
+# TMO[cve] (optional) is the scan timeout in seconds for the screenshot run (default 1200).
 # Sourced by repro_all.sh and shoot.sh.
-declare -A ARGS MODE VIA
+declare -A ARGS MODE VIA TMO
 GVA=https://github.com/flipped-aurora/gin-vue-admin
 ARGS[CVE-2021-43857]="gerapy https://github.com/Gerapy/Gerapy v0.9.7 python taint-flow-python-default - gerapy/server/core|views.py 259 project_configure"
 ARGS[CVE-2021-32849]="gerapy https://github.com/Gerapy/Gerapy v0.9.7 python taint-flow-python-default - gerapy/server/core|views.py 339 project_clone"
@@ -18,7 +19,17 @@ MODE[CVE-2025-7404]=ONLY_CUSTOM
 # Five of the nine flows at subproc_wrapper.py:38 go through check_unrar (the CVE); the shortest
 # ones go through check_calibre, so the transcript pins the flow to helper.py:1001.
 VIA[CVE-2025-7404]=helper.py:1001
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404)
+# 2026-12-28 second batch (stock rule file only).
+AS=https://github.com/modelscope/agentscope
+ARGS[CVE-2024-8537]="agentscope $AS 6178c29bcbff044c5bab788c0eb364c0fe84baec python taint-flow-python-default - src/agentscope/studio|_app.py 772 _delete_workflow"
+ARGS[CVE-2024-8551]="agentscope $AS d3fdc14870a5a0d22425833486be991810ef8e52 python taint-flow-python-default - src/agentscope/studio|_app.py 751 _save_workflow"
+ARGS[CVE-2024-8524]="agentscope $AS d3fdc14870a5a0d22425833486be991810ef8e52 python taint-flow-python-default - src/agentscope/studio|_app.py 680 _read_examples"
+ARGS[CVE-2025-6773]="lightrag https://github.com/HKUDS/LightRAG 44daf515016d30824179ef07b68bf0ad758c3e88 python taint-flow-python-default - lightrag/api|document_routes.py 1003 upload_to_input_dir"
+# Two findings reach document_routes.py:1003 from upload_to_input_dir; pin the transcript to the one
+# whose entry attribute is HTTP (it passes the f-string at line 992).
+VIA[CVE-2025-6773]=document_routes.py:992
+ARGS[CVE-2025-6854]="chatchat https://github.com/chatchat-space/Langchain-Chatchat v0.3.1 python taint-flow-python-default - libs/chatchat-server/chatchat/server|openai_routes.py 268 files"
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854)
 
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)
