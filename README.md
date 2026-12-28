@@ -1,6 +1,6 @@
 # 使用 YASA 复现的 N-day 漏洞（Python / Go）
 
-[antgroup/YASA-Engine](https://github.com/antgroup/YASA-Engine) 开源共建计划 [「YASA 漏洞复现实践」任务（#57）](https://github.com/antgroup/YASA-Engine/issues/57) 的提交材料。认领记录：[#57 评论（5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8118496305)、[#57 评论（CVE-2025-7404）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8136195196)、[#57 评论（第二批 5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8137661775)、[#57 评论（mcp-atlassian 2 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8138764358)。
+[antgroup/YASA-Engine](https://github.com/antgroup/YASA-Engine) 开源共建计划 [「YASA 漏洞复现实践」任务（#57）](https://github.com/antgroup/YASA-Engine/issues/57) 的提交材料。认领记录：[#57 评论（5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8118496305)、[#57 评论（CVE-2025-7404）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8136195196)、[#57 评论（第二批 5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8137661775)、[#57 评论（mcp-atlassian 2 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8138764358)、[#57 评论（goshs 3 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8142144018)。
 
 | CVE | 目标项目（stars） | 语言 | 类型 | 入口 → sink | 报告 |
 |---|---|---|---|---|---|
