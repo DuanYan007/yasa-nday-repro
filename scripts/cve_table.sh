@@ -82,7 +82,27 @@ VIA[CVE-2024-33434]=client_service.go:95
 # release instead of the fix parent 3128e68d: that commit had moved to the `github.com/beego/beego`
 # import path, which the stock beego collector does not recognise (1 entrypoint, 0 sources).
 ARGS[CVE-2022-44942]="casdoor https://github.com/casdoor/casdoor v1.103.0 golang taint-flow-golang-default - |local_file_system.go 87 DeleteResource"
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942)
+# 2026-12-29 seventh batch, PHP / JavaScript lines, stock rule files only. Pimcore v10.3.1+ (fix
+# parent of 28945649): Symfony controllers are `*Controller` classes, the PHP pack collects their
+# public methods with parameters (CustomMvcController); the scanned directory is the whole
+# AdminBundle controller tree (59 files, 6 s). Two flows reach TranslationController.php:96
+# (the entry parameter and the `importFile` read); the transcript prints the shorter one.
+PIM=https://github.com/pimcore/pimcore
+ARGS[CVE-2022-0665]="pimcore $PIM fe155c8f10af898381cc9898e7064040507cd7f6 php taint-flow-php-default - bundles/AdminBundle/Controller|TranslationController.php 96 importAction"
+# Pimcore v5.7.0+ (fix parent of 38a29e2f): DataObject controllers only (6 files, 2 s).
+# NOT in ORDER / not submitted (author, 2026-12-29: only fully compliant ones): YASA reports the
+# `filename -> file_get_contents` flow of the same action, not the advisory's `unserialize` sink
+# (a third if/elseif branch after two `return` branches is never analysed). Kept for a later claim.
+ARGS[CVE-2019-10867]="pimcore $PIM ac8a3644f02ba609447e7f7806ae13fe9dd5c244 php taint-flow-php-default - bundles/AdminBundle/Controller/Admin/DataObject|ClassController.php 1410 bulkCommitAction"
+# n8n 0.216.1 pre-release (fix parent of fb07d771): the cli package (292 files, 28 s). The route
+# handler is an arrow function registered inside Server.configure(), so the entry is `configure`
+# with the fullCallGraphMade attribute rather than an HTTP entrypoint.
+ARGS[CVE-2023-27562]="n8n https://github.com/n8n-io/n8n 154d9bd045057de69d4bfb1d699cba00b8ed3392 javascript taint-flow-javascript-default - packages/cli/src|Server.ts 1177 configure"
+# claude-code-templates 1.28.13 (fix parent of bc4618b0): the Studio server file only. The whole
+# cli-tool/src tree does not finish (the engine sits on the minified analytics-web/_astro bundles
+# for 20+ minutes); the findings have no entry function name, so the entry field is left empty.
+ARGS[CVE-2026-73222]="cct https://github.com/davila7/claude-code-templates acdb5893412a81eaec9862ee24a4613bf296ab45 javascript taint-flow-javascript-default - cli-tool/src/sandbox-server.js|sandbox-server.js 214 "
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222)
 
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)

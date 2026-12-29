@@ -1,4 +1,4 @@
-# 使用 YASA 复现的 N-day 漏洞（Python / Go）
+# 使用 YASA 复现的 N-day 漏洞（Python / Go / PHP / JavaScript）
 
 [antgroup/YASA-Engine](https://github.com/antgroup/YASA-Engine) 开源共建计划 [「YASA 漏洞复现实践」任务（#57）](https://github.com/antgroup/YASA-Engine/issues/57) 的提交材料。认领记录：[#57 评论（5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8118496305)、[#57 评论（CVE-2025-7404）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8136195196)、[#57 评论（第二批 5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8137661775)、[#57 评论（mcp-atlassian 2 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8138764358)、[#57 评论（goshs 3 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8142144018)、[#57 评论（第五批 5 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8143811124)、[#57 评论（第六批 4 个）](https://github.com/antgroup/YASA-Engine/issues/57#issuecomment-8154159988)。
 
@@ -29,6 +29,9 @@
 | CVE-2024-30850（CVSS 8.8） | [CHAOS](https://github.com/tiagorlampert/CHAOS) `8963de25`（2.8k+） | Go | 命令注入（CWE-78） | `generateBinaryPostHandler` → `BuildClient` → `exec.Command("sh", "-c", …)` | [报告](CVE-2024-30850_chaos_go.md) |
 | CVE-2024-33434（CVSS 9.8） | [CHAOS](https://github.com/tiagorlampert/CHAOS) `8963de25`（2.8k+） | Go | 命令注入（CWE-78） | `generateBinaryPostHandler` → `BuildClient` → `handleFilename` → `exec.Command("sh", "-c", …)` | [报告](CVE-2024-33434_chaos_go.md) |
 | CVE-2022-44942（CVSS 8.1） | [casdoor](https://github.com/casdoor/casdoor) `7b0b426a`（v1.103.0，15k+） | Go | 路径穿越 → 任意文件删除 | `DeleteResource` → `object.DeleteFile` → `FileSystem.Delete` → `os.Remove` | [报告](CVE-2022-44942_casdoor_go.md) |
+| CVE-2022-0665（CVSS 6.5） | [Pimcore](https://github.com/pimcore/pimcore) `fe155c8f`（v10.3.1 之后，3.9k+） | PHP | 路径穿越 → 任意文件删除 | `importAction`（`importFile` 参数）→ `unlink` | [报告](CVE-2022-0665_pimcore_php.md) |
+| CVE-2023-27562（CVSS 6.5） | [n8n](https://github.com/n8n-io/n8n) `154d9bd0`（0.216.1 发布前，216k+） | JavaScript | 路径穿越 → 任意文件读取 | `GET /rest/data/:path`（`req.params.path`）→ `res.sendFile` | [报告](CVE-2023-27562_n8n_javascript.md) |
+| CVE-2026-73222（CVSS 8.8） | [claude-code-templates](https://github.com/davila7/claude-code-templates) `acdb5893`（1.28.13，35k+） | JavaScript | OS 命令注入（CWE-78） | `POST /api/install-agent`（`agentName`）→ `child_process.spawn(…, { shell: true })` | [报告](CVE-2026-73222_claude-code-templates_javascript.md) |
 
 ## 环境
 
@@ -36,14 +39,14 @@
 |---|---|
 | YASA-Engine | v0.3.3（源码运行，`main` 分支 `eb812a9`） |
 | Node.js | v22.22.2 |
-| 解析器 | `deps/uast4py/uast4py`、`deps/uast4go/uast4go` |
+| 解析器 | `deps/uast4py/uast4py`、`deps/uast4go/uast4go`；PHP 为 tree-sitter-php 0.24.2（web-tree-sitter 0.26.8），JavaScript 为 @babel/parser 7.29.2（均为引擎的 npm 依赖） |
 | 操作系统 | Ubuntu 24.04 x86_64 |
 
-二十五个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default`），没有编写任何自定义 source/sink。其中十五个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完）；goshs 的三个共用 `rules/rule_config_goshs.json`（示例规则文件 + 3 个 `entrypoints` 项点名三个 net/http handler，入口模式仍为默认的 `BOTH`）；goshs v2 的 CVE-2026-66063（`rule_config_goshs_v2_66063.json`，+1 项）、zoraxy 的 CVE-2024-52010（`rule_config_zoraxy_52010.json`，+1 项）和 go-fastdfs 的 CVE-2023-1800（`rule_config_go-fastdfs_1800.json`，+1 项）同理；1Panel 的 CVE-2023-37477、CVE-2024-39907（`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`，各 +1 项）是 gin 项目、入口本可自采集，只是整仓数百个入口跑不完，用 `ONLY_CUSTOM` 只分析 advisory 指名的处理器。都见 `rules/`。漏洞版本均取修复提交之前的代码。
+二十八个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default` / `taint-flow-php-default` / `taint-flow-javascript-default`），没有编写任何自定义 source/sink。其中十八个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`，含 PHP 的 1 个和 JavaScript 的 2 个）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完）；goshs 的三个共用 `rules/rule_config_goshs.json`（示例规则文件 + 3 个 `entrypoints` 项点名三个 net/http handler，入口模式仍为默认的 `BOTH`）；goshs v2 的 CVE-2026-66063（`rule_config_goshs_v2_66063.json`，+1 项）、zoraxy 的 CVE-2024-52010（`rule_config_zoraxy_52010.json`，+1 项）和 go-fastdfs 的 CVE-2023-1800（`rule_config_go-fastdfs_1800.json`，+1 项）同理；1Panel 的 CVE-2023-37477、CVE-2024-39907（`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`，各 +1 项）是 gin 项目、入口本可自采集，只是整仓数百个入口跑不完，用 `ONLY_CUSTOM` 只分析 advisory 指名的处理器。都见 `rules/`。漏洞版本均取修复提交之前的代码。
 
 ## 目录
 
-- `CVE-*.md`：二十五份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
+- `CVE-*.md`：二十八份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
 - `evidence/<CVE>/`：`yasa.log`（控制台输出）、`report.sarif`（原始报告）、`findings.tsv`（finding 列表）、`meta.txt`（目标 commit 与规则）、`scan_summary.json`。本地绝对路径已替换为 `$VULN`。每个目录都与同名的 `screenshots/<CVE>.png` 来自同一次运行。
 - `screenshots/<CVE>.png`：终端复现截图（已内嵌在各报告第 4 节）。
 - `rules/`：带 `entrypoints` 项的规则文件——`rule_config_calibre-web_7404.json`、`rule_config_goshs_v2_66063.json`、`rule_config_zoraxy_52010.json`、`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`（各 +1 项）、`rule_config_goshs.json`（+3 项）、`rule_config_go-fastdfs_1800.json`（+1 项）。
@@ -51,7 +54,7 @@
 
 ## 与 #57 报告模板的对应
 
-二十五份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
+二十八份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
 
 | 模板项 | 报告中的位置 |
 |---|---|
@@ -70,10 +73,10 @@
 
 ## 通用流程
 
-二十五个漏洞按同一套流程复现，可以直接套用到其他 CVE：
+二十八个漏洞按同一套流程复现，可以直接套用到其他 CVE：
 
 1. 从 advisory 读出目标项目、影响版本和修复提交，取修复提交的父提交（或 advisory 标注的最后一个漏洞版本）作为复现版本。
-2. 用修复提交的 diff 定位漏洞函数所在目录，只对该目录做定向扫描（全仓扫描慢且噪声大）；目录本身仍然很大时，用规则文件的 `entrypoints` + `--entrypointMode ONLY_CUSTOM` 只分析 diff 涉及的入口（CVE-2025-7404）。Go 项目有两点不同：扫描范围里必须有 `main()`（否则引擎一个入口都不收集，规则文件的 `entrypoints` 也不生效），net/http 项目的路由引擎也不采集——goshs 的做法是整仓扫描（体积小）并用 `entrypoints` 点名三个 handler。
+2. 用修复提交的 diff 定位漏洞函数所在目录，只对该目录做定向扫描（全仓扫描慢且噪声大）；目录本身仍然很大时，用规则文件的 `entrypoints` + `--entrypointMode ONLY_CUSTOM` 只分析 diff 涉及的入口（CVE-2025-7404）。Go 项目有两点不同：扫描范围里必须有 `main()`（否则引擎一个入口都不收集，规则文件的 `entrypoints` 也不生效），net/http 项目的路由引擎也不采集——goshs 的做法是整仓扫描（体积小）并用 `entrypoints` 点名三个 handler。PHP 项目只从 `*Controller` 类的带参公开方法收集入口（规则文件的 `entrypoints` 对 PHP 不生效），所以候选只挑修复提交改到 Symfony / Laravel 控制器、且 sink 写在第一个 `throw` 之前的 CVE，直接扫控制器目录；JavaScript 项目先看修复 diff 确认源和 sink 在哪个文件，`--sourcePath` 可以直接给文件（claude-code-templates 的目录扫描被压缩打包产物拖到超时，改为只扫 `sandbox-server.js`）。
 3. 按 `sinkInfo.sinkAttribute` 过滤出漏洞类型，再用 `entrypoint.functionName` 对准 advisory 提到的接口，按 `(文件, 行)` 去重。
 4. 对照漏洞版本源码和修复提交，确认污点流的 source、传播和 sink 与 advisory 描述一致。
 
@@ -106,6 +109,22 @@ node -r tsx/cjs src/main.ts \
   --checkerPackIds taint-flow-golang-default \
   --ruleConfigFile /path/to/rules/rule_config_goshs.json \
   --report ./report --workerCount 8
+
+# Pimcore CVE-2022-0665：Symfony 控制器目录，示例规则文件（PHP 入口从 *Controller 类的带参公开方法收集）：
+node -r tsx/cjs src/main.ts \
+  --language php \
+  --sourcePath /path/to/pimcore/bundles/AdminBundle/Controller \
+  --checkerPackIds taint-flow-php-default \
+  --ruleConfigFile resource/example-rule-config/rule_config_php.json \
+  --report ./report --workerCount 8
+
+# n8n CVE-2023-27562：主进程包；claude-code-templates CVE-2026-73222 则把 --sourcePath 直接指到 cli-tool/src/sandbox-server.js 这一个文件：
+node -r tsx/cjs src/main.ts \
+  --language javascript \
+  --sourcePath /path/to/n8n/packages/cli/src \
+  --checkerPackIds taint-flow-javascript-default \
+  --ruleConfigFile resource/example-rule-config/rule_config_js.json \
+  --report ./report --workerCount 8
 ```
 
 其余目标的命令见各自报告的"复现步骤"。所有漏洞均为已公开并已修复的历史漏洞，本仓库只包含静态分析结果，不包含可运行的利用代码。
@@ -116,3 +135,5 @@ node -r tsx/cjs src/main.ts \
 - beego 入口采集器只认 `github.com/astaxie/beego` 和 `github.com/beego/beego/v2/server/web` 两个导入路径（复现 casdoor CVE-2022-44942 时确认，见该报告 5.1）：介于两者之间的 `github.com/beego/beego` v1.12.x 一个路由都采不到，而 beego 的污点源标记又依赖已注册的控制器对象，手写 `entrypoints` 也救不回来（入口 2 个、`Sources marked 0`）。同一仓库在换导入路径之前的 v1.103.0 上 142 个入口、5 分 25 秒出结果。
 - Go 解析器对 Go 1.26 + 泛型的代码解析不完整（尝试 gonic CVE-2026-49339 时确认）：76 个文件只分析了 67 个，`main` 函数没有被识别，默认模式下 `Valid entrypoints 0`、`Sources marked 0`；规则文件里写明的入口也没有匹配到。另外 alist（326 文件 / 40k 行）在默认模式下 89 秒后 Node 堆内存溢出退出（exit 134），`ONLY_CUSTOM` 模式下 7 个入口的 `Sinks matched 0`。
 - 在尝试复现 Java 项目（Apache Kylin，CVE-2022-44621）时发现：`getJavaMainEntryPointAndSource` 遍历 package/class 成员图时缺少 visited 集合，两个类互相 `@Autowired` 时扫描会永久挂起或抛出 `RangeError`，并且其后的 Spring 入口收集不会执行，整份扫描 0 结果。该问题另行向 YASA-Engine 反馈，不在本仓库范围内。
+- PHP 入口收集的限制（复现 Pimcore 时确认，见 CVE-2022-0665 报告 5.1）：只从 Sparta / SOA 服务、DataBucket 和 `*Controller` 类（类名以 `Controller` 结尾或继承 `Controller`/`BaseController`）的带参公开方法收集入口，plain PHP 脚本（RaspAP、Codiad）和 ThinkPHP 一类类名不带后缀的控制器一个入口都没有；规则文件里的 `entrypoints` 对 PHP 不生效（`prepareRuleConfigEntryPoints` 在 `context.packages || context.funcs` 上按 `_field` 边查找，而函数在 `topScope.context.funcs` 里，meta-box CVE-2025-14675 写了入口仍是 0 个）。符号解释还有两处会直接丢掉 sink：action 里出现 `throw` 语句（即使在 `if` 里）后，后面的语句不再分析——Pimcore CVE-2023-30855 的 `createCsvAction` 里 `fopen($exportFile, 'a')` 写在 `throw $this->createNotFoundException()` 之后，就没有报出；`foreach` 内 if / elseif 链前两个分支都 `return` 时第三个分支也不分析（CVE-2019-10867 的 `unserialize` 一环）。此外只跟随 `$this->method()` 调用（跨类、静态方法、全局函数都不跟，Mautic 的 `FileManagerController` → `fileManager->deleteFile()` 因此覆盖不到）；示例规则里的 `include`/`require` 作为语言结构从来匹配不到 sink（PrivateBin CVE-2025-64714 的 LFI 无法命中）；控制台的 Findings 按入口累计，SARIF 输出时会合并同一入口同一 sink 的多条流（108 → 62）。`--help` 的支持语言列表里也没有 php。
+- JavaScript 入口收集与性能（复现 n8n / claude-code-templates / Flowise 时确认）：在类方法里用 `this.app.get(\`/${prefix}/data/:path\`, …)` 注册的 express 路由（n8n）没有被采成 HTTP 入口，只能靠"无调用者函数"兜底入口解释到；claude-code-templates 单文件扫描里 `const app = express(); app.post('/api/install-agent', …)` 这种标准写法的处理器同样没有 `HTTP` 属性；Flowise（`this.app = express()` + `this.app.use('/api/v1', router)`）`packages/` 下 761 个文件、2,149 个入口全是 `fullCallGraphMade`，CVE-2025-71338 的 `req.body` → `addBase64FilesToStorage` → `fs.writeFileSync` 没有报出。另外，压缩的打包产物（claude-code-templates 的 `analytics-web/_astro/*.js`）会让单个入口解释 20 分钟以上直到超时；promisified 的 `exec`、异步 `fs.readFile/writeFile/unlink` 都不是 sink（claudecodeui CVE-2026-31861 未命中）。
