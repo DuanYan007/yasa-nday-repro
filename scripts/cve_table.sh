@@ -154,8 +154,34 @@ VER[CVE-2024-22204]="\`8830615a\`（修复提交 \`3a2e0b26\` 的父提交，v0.
 TYPE[CVE-2024-22204]="路径穿越 → 任意文件写入（内容受限）"
 FLOW[CVE-2024-22204]="\`POST /config\` 的 \`name\` 参数 → \`os.path.join\` → \`open(…, 'wb')\`（\`routes.py:445\`）"
 HTTPONLY[CVE-2024-22205]=1; HTTPONLY[CVE-2024-22204]=1   # transcript pins the HTTP-attribute result
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204)   # 30 submitted + the ninth batch; CVE-2026-25895 and CVE-2019-10867 are partial and left out
+# 2026-12-29 tenth batch, Python/FastAPI: LLaMA-Factory. `app = FastAPI()` + `@app.post` inside
+# create_app() is collected as an HTTP entry and the body-model parameter (`request`) is a source.
+# Stock rule file only, scan scope src/llamafactory/api (5 files, 2 s); 48 results = 24 flows x 2
+# entrypoint attributes, image/video/audio branches at chat.py:124/126/137/148. The transcript pins
+# the image-branch SSRF sink (the advisory's title) and, with --via chat.py:120, the 7-step flow that
+# goes through `image_url = input_item.image_url.url` (the shortest HTTP flow records its SOURCE step
+# on the sink call itself); the LFI `open` at 124 is one step different.
+LLAMAF=https://github.com/hiyouga/LLaMA-Factory
+ARGS[CVE-2025-61784]="llama $LLAMAF d5bb4e6394409394c4a892571a5bc94fadd874c7 python taint-flow-python-default - src/llamafactory/api|chat.py 126 create_chat_completion"
+VER[CVE-2025-61784]="\`d5bb4e63\`（v0.9.3 与 v0.9.4 之间）"
+TYPE[CVE-2025-61784]="服务端请求伪造（SSRF）/ 本地文件包含（LFI）"
+FLOW[CVE-2025-61784]="\`POST /v1/chat/completions\` 请求体的 \`image_url\` → \`requests.get\`（\`chat.py:126\`）"
+HTTPONLY[CVE-2025-61784]=1
+VIA[CVE-2025-61784]=chat.py:120
+# Upsonic (same batch): the markdown upload endpoint's package only — the whole src/upsonic scan
+# hits the 2 GB memory guard on client/base.run and still times out. `app` is imported from the
+# sibling server/api.py and the route is still collected as an HTTP entry; UploadFile is a source.
+UPSONIC=https://github.com/Upsonic/Upsonic
+ARGS[CVE-2025-6278]="upsonic $UPSONIC f5dd5df1c69f2e3ce056cd06e03ca1c5983f9b5a python taint-flow-python-default - src/upsonic/server/markdown|server.py 40 upload_file"
+VER[CVE-2025-6278]="\`f5dd5df1\`（0.55.6 与 0.56.0 之间）"
+TYPE[CVE-2025-6278]="路径穿越 → 任意文件写入 / 删除"
+FLOW[CVE-2025-6278]="\`POST /markdown/upload\` 的 \`file.filename\` → \`os.path.join\` → \`open(…, 'wb')\`（\`server.py:40\`）"
+HTTPONLY[CVE-2025-6278]=1
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278)   # 32 submitted + the tenth batch; CVE-2026-25895 and CVE-2019-10867 are partial and left out
 
+# VER[cve] (comment table, "项目 · 复现版本" column) names ONE version since the tenth batch — the author
+# asked (2026-12-29) not to mention both the reproduction commit and the fix commit there; the fix
+# commit stays in the report (sections 1 and 3.5). Earlier VER entries keep the old two-SHA wording.
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)
 #   rule_disp the same rule as shown in the transcript (relative to the vuln/ root)
