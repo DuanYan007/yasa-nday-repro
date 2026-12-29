@@ -5,7 +5,7 @@
 # several flows reach the same sink and the shortest is not the one the CVE is about.
 # TMO[cve] (optional) is the scan timeout in seconds for the screenshot run (default 1200).
 # Sourced by repro_all.sh and shoot.sh.
-declare -A ARGS MODE VIA TMO
+declare -A ARGS MODE VIA TMO VER TYPE FLOW
 GVA=https://github.com/flipped-aurora/gin-vue-admin
 ARGS[CVE-2021-43857]="gerapy https://github.com/Gerapy/Gerapy v0.9.7 python taint-flow-python-default - gerapy/server/core|views.py 259 project_configure"
 ARGS[CVE-2021-32849]="gerapy https://github.com/Gerapy/Gerapy v0.9.7 python taint-flow-python-default - gerapy/server/core|views.py 339 project_clone"
@@ -102,7 +102,44 @@ ARGS[CVE-2023-27562]="n8n https://github.com/n8n-io/n8n 154d9bd045057de69d4bfb1d
 # cli-tool/src tree does not finish (the engine sits on the minified analytics-web/_astro bundles
 # for 20+ minutes); the findings have no entry function name, so the entry field is left empty.
 ARGS[CVE-2026-73222]="cct https://github.com/davila7/claude-code-templates acdb5893412a81eaec9862ee24a4613bf296ab45 javascript taint-flow-javascript-default - cli-tool/src/sandbox-server.js|sandbox-server.js 214 "
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222)
+# Claim-comment description (author, 2026-12-29): claim_and_submit.sh renders one table row per CVE
+# from these three — VER = reproduction version (one phrase), TYPE = vulnerability type,
+# FLOW = entry -> sink with the hit location. Required for every CVE that is submitted.
+VER[CVE-2022-0665]="\`fe155c8f\`（修复提交 \`28945649\` 的父提交）"
+TYPE[CVE-2022-0665]="路径穿越 → 任意文件删除"
+FLOW[CVE-2022-0665]="\`POST /admin/translation/import\` 的 \`importFile\` 参数 → \`unlink\`（\`TranslationController.php:96\`）"
+VER[CVE-2023-27562]="\`154d9bd0\`（修复提交 \`fb07d771\` 的父提交，0.216.1 发布前）"
+TYPE[CVE-2023-27562]="路径穿越 → 任意文件读取"
+FLOW[CVE-2023-27562]="\`GET /rest/data/:path\` 的路径参数 → \`res.sendFile\`（\`Server.ts:1177\`）"
+VER[CVE-2026-73222]="1.28.13（\`acdb5893\`，修复提交 \`bc4618b0\` 的父提交）"
+TYPE[CVE-2026-73222]="命令注入"
+FLOW[CVE-2026-73222]="\`POST /api/install-agent\` 的请求体 \`agentName\` → \`child_process.spawn\`（\`sandbox-server.js:214\`）"
+# 2026-12-29 eighth batch, JavaScript line: FUXA (plain express; every API module registers anonymous
+# handlers inside init(), so the entries are `init` with the fullCallGraphMade attribute). Stock rule
+# file only, scan scope server/api (16 files on disk; the engine also follows require('../runtime/utils')
+# and reports 17 files / 52 entrypoints, 5 s; 12 files at v1.1.12). Scans at three commits: the two
+# download CVEs are the same handler at different times (both claimed).
+FUXA=https://github.com/frangoteam/FUXA
+ARGS[CVE-2026-25951]="fuxa $FUXA aced6ad0b6089eea4e5cef51c0a88bf4f308d45f javascript taint-flow-javascript-default - server/api|command/index.js 48 init"
+VER[CVE-2026-25951]="\`aced6ad0\`（修复提交 \`3ecce463\` 的父提交，1.2.10 之后）"
+TYPE[CVE-2026-25951]="路径穿越 → 任意文件读取（净化绕过）"
+FLOW[CVE-2026-25951]="\`GET /api/download\` 的 \`name\` 参数 → \`res.sendFile\`（\`command/index.js:48\`）"
+ARGS[CVE-2023-31718]="fuxa $FUXA c8e8073a4ec528794d87c6bd622bcad5007adb78 javascript taint-flow-javascript-default - server/api|command/index.js 74 init"
+VER[CVE-2023-31718]="v1.1.12（\`c8e8073a\`，advisory 标注的最后一个受影响版本）"
+TYPE[CVE-2023-31718]="路径穿越 → 任意文件读取（LFI）"
+FLOW[CVE-2023-31718]="\`GET /api/download\` 的 \`name\` 参数 → \`res.sendFile\`（\`command/index.js:74\`）"
+# Partial, NOT in ORDER (same convention as CVE-2019-10867 above; draft kept in evidence/drafts/):
+# the engine reports projects/index.js:223 only through req.body.resource (name / fullPath), not
+# through the advisory's `destination` field, which reaches path.resolve inside a template literal
+# (`_${destination}`) and loses its taint there. The fix (22c2192f) only hardens `destination`.
+ARGS[CVE-2026-25895]="fuxa $FUXA c6c4cba1a62545e8e3ae0f43b2269e61209fbee8 javascript taint-flow-javascript-default - server/api|projects/index.js 223 init"
+VER[CVE-2026-25895]="\`c6c4cba1\`（修复提交 \`22c2192f\` 的父提交，1.2.9 之后）"
+TYPE[CVE-2026-25895]="路径穿越 → 任意文件写入（RCE）"
+FLOW[CVE-2026-25895]="\`POST /api/upload\` 的请求体 → \`fs.writeFileSync\`（\`projects/index.js:223\`）"
+# Five flows reach projects/index.js:223 (three from req.body, two from process.env); the transcript
+# pins the one that goes through the filePath join at line 210 (the 11-step content flow omits the path).
+VIA[CVE-2026-25895]=projects/index.js:210
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718)   # 30 submitted; CVE-2026-25895 and CVE-2019-10867 are partial and left out
 
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)
