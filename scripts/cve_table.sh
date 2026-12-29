@@ -5,7 +5,7 @@
 # several flows reach the same sink and the shortest is not the one the CVE is about.
 # TMO[cve] (optional) is the scan timeout in seconds for the screenshot run (default 1200).
 # Sourced by repro_all.sh and shoot.sh.
-declare -A ARGS MODE VIA TMO VER TYPE FLOW
+declare -A ARGS MODE VIA TMO VER TYPE FLOW HTTPONLY
 GVA=https://github.com/flipped-aurora/gin-vue-admin
 ARGS[CVE-2021-43857]="gerapy https://github.com/Gerapy/Gerapy v0.9.7 python taint-flow-python-default - gerapy/server/core|views.py 259 project_configure"
 ARGS[CVE-2021-32849]="gerapy https://github.com/Gerapy/Gerapy v0.9.7 python taint-flow-python-default - gerapy/server/core|views.py 339 project_clone"
@@ -139,7 +139,22 @@ FLOW[CVE-2026-25895]="\`POST /api/upload\` 的请求体 → \`fs.writeFileSync\`
 # Five flows reach projects/index.js:223 (three from req.body, two from process.env); the transcript
 # pins the one that goes through the filePath join at line 210 (the 11-step content flow omits the path).
 VIA[CVE-2026-25895]=projects/index.js:210
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718)   # 30 submitted; CVE-2026-25895 and CVE-2019-10867 are partial and left out
+# 2026-12-29 ninth batch, Python line: whoogle-search (Flask; both handlers are collected as HTTP
+# entrypoints and ALSO run as no-caller functions, so every flow appears twice in the SARIF — one
+# per entrypoint attribute). Stock rule file only, scan scope app (17 files, 13 s). One scan at the
+# parent of fix 3a2e0b26 covers four advisories: CVE-2024-22203 (/element) is already claimed by
+# another participant and CVE-2024-22417's sink is send_file (not in the rule), so only these two.
+WHOO=https://github.com/benbusby/whoogle-search
+ARGS[CVE-2024-22205]="whoogle $WHOO 8830615abcf17e0cd3991fbf963debfb161784cd python taint-flow-python-default - app|request.py 339 window"
+VER[CVE-2024-22205]="\`8830615a\`（修复提交 \`3a2e0b26\` 的父提交，v0.8.3 之后）"
+TYPE[CVE-2024-22205]="服务端请求伪造（SSRF）"
+FLOW[CVE-2024-22205]="\`GET /window\` 的 \`location\` 参数 → \`send(base_url)\` → \`requests.get\`（\`request.py:339\`）"
+ARGS[CVE-2024-22204]="whoogle $WHOO 8830615abcf17e0cd3991fbf963debfb161784cd python taint-flow-python-default - app|routes.py 445 config"
+VER[CVE-2024-22204]="\`8830615a\`（修复提交 \`3a2e0b26\` 的父提交，v0.8.3 之后）"
+TYPE[CVE-2024-22204]="路径穿越 → 任意文件写入（内容受限）"
+FLOW[CVE-2024-22204]="\`POST /config\` 的 \`name\` 参数 → \`os.path.join\` → \`open(…, 'wb')\`（\`routes.py:445\`）"
+HTTPONLY[CVE-2024-22205]=1; HTTPONLY[CVE-2024-22204]=1   # transcript pins the HTTP-attribute result
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204)   # 30 submitted + the ninth batch; CVE-2026-25895 and CVE-2019-10867 are partial and left out
 
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)

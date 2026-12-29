@@ -8,6 +8,9 @@ Shows: target commit, exact command, scan overview, and the SARIF result whose s
 --via <file>:<line>  only results whose flow has a step at that location (e.g. helper.py:1001),
                      and prints "(via ...)" after the entrypoint line.
 --sarif-only skips the header/command/overview block.
+--http  only results whose entrypoint attribute is HTTP (Python Flask handlers are reported twice,
+        once as the collected HTTP route and once as a no-caller `fullCallGraphMade` entry; the
+        shortest flow is usually the latter, so --http pins the route-collected one).
 Flows longer than LONG_FLOW steps are condensed: the first HEAD steps, every step where the flow
 enters a new file and the call site just before it, the steps around --via, and the last TAIL steps
 are printed; each omitted run is marked with its size and line range. The full flow is in the SARIF.
@@ -28,6 +31,8 @@ def main() -> None:
         sys.exit(__doc__)
     sarif_only = "--sarif-only" in argv
     argv = [a for a in argv if a != "--sarif-only"]
+    http_only = "--http" in argv
+    argv = [a for a in argv if a != "--http"]
     via = None
     if "--via" in argv:
         i = argv.index("--via")
@@ -80,6 +85,8 @@ def main() -> None:
             continue
         ep, si = x.get("entrypoint") or {}, x.get("sinkInfo") or {}
         if want_entry and ep.get("functionName") != want_entry:
+            continue
+        if http_only and ep.get("attribute") != "HTTP":
             continue
         steps = x["codeFlows"][0]["threadFlows"][0]["locations"]
         if via:

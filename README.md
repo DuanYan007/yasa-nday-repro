@@ -34,6 +34,8 @@
 | CVE-2026-73222（CVSS 8.8） | [claude-code-templates](https://github.com/davila7/claude-code-templates) `acdb5893`（1.28.13，35k+） | JavaScript | OS 命令注入（CWE-78） | `POST /api/install-agent`（`agentName`）→ `child_process.spawn(…, { shell: true })` | [报告](CVE-2026-73222_claude-code-templates_javascript.md) |
 | CVE-2026-25951（High） | [FUXA](https://github.com/frangoteam/FUXA) `aced6ad0`（1.2.10 之后，5.4k+） | JavaScript | 路径穿越（净化绕过）→ 任意文件读取 | `GET /api/download`（`req.query.name`）→ `res.sendFile` | [报告](CVE-2026-25951_fuxa_javascript.md) |
 | CVE-2023-31718（CVSS 7.5） | [FUXA](https://github.com/frangoteam/FUXA) v1.1.12（5.4k+） | JavaScript | 路径穿越 → 本地文件包含 / 任意文件读取 | `GET /api/download`（`req.query.name`）→ `res.sendFile` | [报告](CVE-2023-31718_fuxa_javascript.md) |
+| CVE-2024-22205（CVSS 9.1） | [whoogle-search](https://github.com/benbusby/whoogle-search) `8830615a`（0.8.3 之后，11.5k+） | Python | 服务端请求伪造（CWE-918） | `GET /window`（`location`）→ `send(base_url)` → `requests.get` | [报告](CVE-2024-22205_whoogle-search_python.md) |
+| CVE-2024-22204（CVSS 5.3） | [whoogle-search](https://github.com/benbusby/whoogle-search) `8830615a`（0.8.3 之后，11.5k+） | Python | 路径穿越 → 任意文件写入（内容受限） | `POST /config`（`name`）→ `os.path.join` → `open(…, 'wb')` / `pickle.dump` | [报告](CVE-2024-22204_whoogle-search_python.md) |
 
 ## 环境
 
@@ -44,11 +46,11 @@
 | 解析器 | `deps/uast4py/uast4py`、`deps/uast4go/uast4go`；PHP 为 tree-sitter-php 0.24.2（web-tree-sitter 0.26.8），JavaScript 为 @babel/parser 7.29.2（均为引擎的 npm 依赖） |
 | 操作系统 | Ubuntu 24.04 x86_64 |
 
-三十个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default` / `taint-flow-php-default` / `taint-flow-javascript-default`），没有编写任何自定义 source/sink。其中二十个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`，含 PHP 的 1 个和 JavaScript 的 4 个）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完）；goshs 的三个共用 `rules/rule_config_goshs.json`（示例规则文件 + 3 个 `entrypoints` 项点名三个 net/http handler，入口模式仍为默认的 `BOTH`）；goshs v2 的 CVE-2026-66063（`rule_config_goshs_v2_66063.json`，+1 项）、zoraxy 的 CVE-2024-52010（`rule_config_zoraxy_52010.json`，+1 项）和 go-fastdfs 的 CVE-2023-1800（`rule_config_go-fastdfs_1800.json`，+1 项）同理；1Panel 的 CVE-2023-37477、CVE-2024-39907（`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`，各 +1 项）是 gin 项目、入口本可自采集，只是整仓数百个入口跑不完，用 `ONLY_CUSTOM` 只分析 advisory 指名的处理器。都见 `rules/`。漏洞版本均取修复提交之前的代码。
+三十二个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default` / `taint-flow-php-default` / `taint-flow-javascript-default`），没有编写任何自定义 source/sink。其中二十二个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`，含 PHP 的 1 个和 JavaScript 的 4 个）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完）；goshs 的三个共用 `rules/rule_config_goshs.json`（示例规则文件 + 3 个 `entrypoints` 项点名三个 net/http handler，入口模式仍为默认的 `BOTH`）；goshs v2 的 CVE-2026-66063（`rule_config_goshs_v2_66063.json`，+1 项）、zoraxy 的 CVE-2024-52010（`rule_config_zoraxy_52010.json`，+1 项）和 go-fastdfs 的 CVE-2023-1800（`rule_config_go-fastdfs_1800.json`，+1 项）同理；1Panel 的 CVE-2023-37477、CVE-2024-39907（`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`，各 +1 项）是 gin 项目、入口本可自采集，只是整仓数百个入口跑不完，用 `ONLY_CUSTOM` 只分析 advisory 指名的处理器。都见 `rules/`。漏洞版本均取修复提交之前的代码。
 
 ## 目录
 
-- `CVE-*.md`：三十份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
+- `CVE-*.md`：三十二份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
 - `evidence/<CVE>/`：`yasa.log`（控制台输出）、`report.sarif`（原始报告）、`findings.tsv`（finding 列表）、`meta.txt`（目标 commit 与规则）、`scan_summary.json`。本地绝对路径已替换为 `$VULN`。每个目录都与同名的 `screenshots/<CVE>.png` 来自同一次运行。
 - `screenshots/<CVE>.png`：终端复现截图（已内嵌在各报告第 4 节）。
 - `rules/`：带 `entrypoints` 项的规则文件——`rule_config_calibre-web_7404.json`、`rule_config_goshs_v2_66063.json`、`rule_config_zoraxy_52010.json`、`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`（各 +1 项）、`rule_config_goshs.json`（+3 项）、`rule_config_go-fastdfs_1800.json`（+1 项）。
@@ -56,7 +58,7 @@
 
 ## 与 #57 报告模板的对应
 
-三十份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
+三十二份报告使用同一套章节编号，逐项对应 [#57 的报告模板](https://github.com/antgroup/YASA-Engine/issues/57)：
 
 | 模板项 | 报告中的位置 |
 |---|---|
@@ -75,7 +77,7 @@
 
 ## 通用流程
 
-三十个漏洞按同一套流程复现，可以直接套用到其他 CVE：
+三十二个漏洞按同一套流程复现，可以直接套用到其他 CVE：
 
 1. 从 advisory 读出目标项目、影响版本和修复提交，取修复提交的父提交（或 advisory 标注的最后一个漏洞版本）作为复现版本。
 2. 用修复提交的 diff 定位漏洞函数所在目录，只对该目录做定向扫描（全仓扫描慢且噪声大）；目录本身仍然很大时，用规则文件的 `entrypoints` + `--entrypointMode ONLY_CUSTOM` 只分析 diff 涉及的入口（CVE-2025-7404）。Go 项目有两点不同：扫描范围里必须有 `main()`（否则引擎一个入口都不收集，规则文件的 `entrypoints` 也不生效），net/http 项目的路由引擎也不采集——goshs 的做法是整仓扫描（体积小）并用 `entrypoints` 点名三个 handler。PHP 项目只从 `*Controller` 类的带参公开方法收集入口（规则文件的 `entrypoints` 对 PHP 不生效），所以候选只挑修复提交改到 Symfony / Laravel 控制器、且 sink 写在第一个 `throw` 之前的 CVE，直接扫控制器目录；JavaScript 项目先看修复 diff 确认源和 sink 在哪个文件，`--sourcePath` 可以直接给文件（claude-code-templates 的目录扫描被压缩打包产物拖到超时，改为只扫 `sandbox-server.js`）。
@@ -141,3 +143,4 @@ node -r tsx/cjs src/main.ts \
 - PHP 入口收集的限制（复现 Pimcore 时确认，见 CVE-2022-0665 报告 5.1）：只从 Sparta / SOA 服务、DataBucket 和 `*Controller` 类（类名以 `Controller` 结尾或继承 `Controller`/`BaseController`）的带参公开方法收集入口，plain PHP 脚本（RaspAP、Codiad）和 ThinkPHP 一类类名不带后缀的控制器一个入口都没有；规则文件里的 `entrypoints` 对 PHP 不生效（`prepareRuleConfigEntryPoints` 在 `context.packages || context.funcs` 上按 `_field` 边查找，而函数在 `topScope.context.funcs` 里，meta-box CVE-2025-14675 写了入口仍是 0 个）。符号解释还有两处会直接丢掉 sink：action 里出现 `throw` 语句（即使在 `if` 里）后，后面的语句不再分析——Pimcore CVE-2023-30855 的 `createCsvAction` 里 `fopen($exportFile, 'a')` 写在 `throw $this->createNotFoundException()` 之后，就没有报出；`foreach` 内 if / elseif 链前两个分支都 `return` 时第三个分支也不分析（CVE-2019-10867 的 `unserialize` 一环）。此外只跟随 `$this->method()` 调用（跨类、静态方法、全局函数都不跟，Mautic 的 `FileManagerController` → `fileManager->deleteFile()` 因此覆盖不到）；示例规则里的 `include`/`require` 作为语言结构从来匹配不到 sink（PrivateBin CVE-2025-64714 的 LFI 无法命中）；控制台的 Findings 按入口累计，SARIF 输出时会合并同一入口同一 sink 的多条流（108 → 62）。`--help` 的支持语言列表里也没有 php。
 - JavaScript 入口收集与性能（复现 n8n / claude-code-templates / Flowise 时确认）：在类方法里用 `this.app.get(\`/${prefix}/data/:path\`, …)` 注册的 express 路由（n8n）没有被采成 HTTP 入口，只能靠"无调用者函数"兜底入口解释到；claude-code-templates 单文件扫描里 `const app = express(); app.post('/api/install-agent', …)` 这种标准写法的处理器同样没有 `HTTP` 属性；Flowise（`this.app = express()` + `this.app.use('/api/v1', router)`）`packages/` 下 761 个文件、2,149 个入口全是 `fullCallGraphMade`，CVE-2025-71338 的 `req.body` → `addBase64FilesToStorage` → `fs.writeFileSync` 没有报出。另外，压缩的打包产物（claude-code-templates 的 `analytics-web/_astro/*.js`）会让单个入口解释 20 分钟以上直到超时；promisified 的 `exec`、异步 `fs.readFile/writeFile/unlink` 都不是 sink（claudecodeui CVE-2026-31861 未命中）。
 - JavaScript 入口与传播的另几处（复现 FUXA 时确认，见 CVE-2026-25951 报告 5.3）：`express.Router()` 实例上的匿名处理器——`commandApp.get('/api/download', secureFnc, function (req, res) { … })`——同样没有 `HTTP` 属性，靠 `fullCallGraphMade` 兜底入口解释到；`--sourcePath` 只是起点，目录之外只要在磁盘上被 `require` 到的文件也会一并分析（`server/api` 的 16 个文件变成 17 个，入口 28 → 52），所以稀疏检出与完整克隆的数字会不同；模板字符串作为 `path.resolve` / `path.join` 的实参时（`` `_${destination}` ``）其中变量的污点不传到返回值（CVE-2026-25895 的 `destination` 因此没有流，只报出同一 sink 上 `fullPath` 的流，未计入）；示例规则的文件类 sink 没有 `fs.unlinkSync` 和 `res.download`（FUXA CVE-2023-31716 未命中）。
+- Python 入口与 sink 匹配（复现 whoogle-search 时确认，见 CVE-2024-22205 报告 5.3）：Flask 处理器既被 `@app.route` 采集为 `HTTP` 入口，又被当作无调用者函数以 `fullCallGraphMade` 入口再执行一次，同一条流在 SARIF 里出现两遍（截图用 `show_evidence.py --http` 固定到路由采集的那条）；Django 的函数视图也能采成 `HTTP` 入口（graphite-web `views.send_email`）；sink 的 `calleeType` 要求导入路径与规则一致——graphite-web 从 `six.moves.http_client` 导入的 `HTTPConnection` 就匹配不到规则里的 `http.client.HTTPConnection.request`；示例规则没有配置 sanitizer（`sanitizers` 为空），`os.path.normpath`/`abspath` 不会切断流。open-webui 这类 FastAPI 项目单个路由文件扫描 `Valid entrypoints 0`，整个 `backend/`（4,896 个文件）15 分钟超时无结果，FastAPI 的入口采集和 `UploadFile.filename` 是否算源都没有验证。
