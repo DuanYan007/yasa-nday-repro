@@ -177,11 +177,66 @@ VER[CVE-2025-6278]="\`f5dd5df1\`（0.55.6 与 0.56.0 之间）"
 TYPE[CVE-2025-6278]="路径穿越 → 任意文件写入 / 删除"
 FLOW[CVE-2025-6278]="\`POST /markdown/upload\` 的 \`file.filename\` → \`os.path.join\` → \`open(…, 'wb')\`（\`server.py:40\`）"
 HTTPONLY[CVE-2025-6278]=1
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278)   # 32 submitted + the tenth batch; CVE-2026-25895 and CVE-2019-10867 are partial and left out
+# ---- eleventh batch (2026-12-29): DB-GPT + twelve mcp-atlassian CVE IDs that share the batch-2 fix commit
+# b0417334 (their parent is 4067d1db, the commit already scanned for CVE-2026-73498 / CVE-2026-77253).
+# Each CVE keeps its own shot run (whole-package scan, ~22 min, 600 entries -> Node heap raised).
+DBGPT=https://github.com/eosphoros-ai/DB-GPT
+ARGS[CVE-2024-10833]="dbgpt $DBGPT b392d51adfbfe84364b83c83b463b7c6fa4312bc python taint-flow-python-default - dbgpt/app/knowledge|api.py 351 document_upload"
+VER[CVE-2024-10833]="\`b392d51a\`（影响 < 0.6.2）"
+TYPE[CVE-2024-10833]="路径穿越 → 任意文件写入"
+FLOW[CVE-2024-10833]="\`POST /knowledge/{space_name}/document/upload\` 的 \`space_name\` / \`doc_file.filename\` → \`shutil.move\`（\`api.py:351\`）"
+HTTPONLY[CVE-2024-10833]=1
+VIA[CVE-2024-10833]=api.py:335
+MCPA=https://github.com/sooperset/mcp-atlassian
+MCPA_REF=4067d1db4097755cc6add87f95fe3f0746c98c0b
+MCPA_UP="mcp-atlassian $MCPA $MCPA_REF python taint-flow-python-default - src/mcp_atlassian|confluence/attachments.py 638"
+MCPA_TYPE="路径穿越 → 任意文件读取并外传（MCP 工具）"
+MCPA_VER="\`4067d1db\`（影响 < 0.22.0）"
+MCPA_FLOW="\`confluence_upload_attachment\` 的 \`file_path\` → \`open(file_path, \"rb\")\`（\`confluence/attachments.py:638\`）"
+MCPA_FLOW_BOTH="Confluence / Jira 附件上传工具的 \`file_path\` → \`open(file_path, \"rb\")\`（\`confluence/attachments.py:638\`）"
+for _b11 in CVE-2026-77246 CVE-2026-77247 CVE-2026-77248 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77260 CVE-2026-77262 CVE-2026-77266 CVE-2026-77270; do
+  ARGS[$_b11]="$MCPA_UP upload_attachment"
+  VER[$_b11]="$MCPA_VER"; TYPE[$_b11]="$MCPA_TYPE"; TMO[$_b11]=3000
+done
+for _b11 in CVE-2026-77247 CVE-2026-77260 CVE-2026-77270; do FLOW[$_b11]="$MCPA_FLOW_BOTH"; done
+for _b11 in CVE-2026-77246 CVE-2026-77248 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77262 CVE-2026-77266; do FLOW[$_b11]="$MCPA_FLOW"; done
+# 77269 names both tools; the transcript shows the batch tool (same sink, 14-step flow).
+ARGS[CVE-2026-77269]="$MCPA_UP upload_attachments"
+VER[CVE-2026-77269]="$MCPA_VER"; TYPE[CVE-2026-77269]="$MCPA_TYPE"; TMO[CVE-2026-77269]=3000
+FLOW[CVE-2026-77269]="\`confluence_upload_attachments\`（批量，内部逐个调用 \`confluence_upload_attachment\`）的 \`file_path\` → \`open(file_path, \"rb\")\`（\`confluence/attachments.py:638\`）"
+# 77255 is the Jira side (update_issue attachments), the flow already reported for CVE-2026-77253.
+ARGS[CVE-2026-77255]="mcp-atlassian $MCPA $MCPA_REF python taint-flow-python-default - src/mcp_atlassian|jira/attachments.py 386 update_issue"
+VER[CVE-2026-77255]="$MCPA_VER"; TYPE[CVE-2026-77255]="$MCPA_TYPE"; TMO[CVE-2026-77255]=3000
+FLOW[CVE-2026-77255]="Jira \`update_issue\` 的 \`attachments\` 路径 → \`open(file_path, \"rb\")\`（\`jira/attachments.py:386\`）"
+# ---- twelfth batch (2026-12-29, vuln-line branch session): lotus SQL injection, surfaced by the
+# trusted-list 0day campaign and recognised as known by the prior-art check. Stock rules only; the
+# 0.10.2 tag is the last version the advisory names, `main` (9c4fe5da, 2026-12-18) is still unpatched.
+# Scanning just the aggregation package (6 files, 3 s) gives the same flows as the whole backend
+# (356 files, 7 min). CVE-2026-115331 (property_name / categorical filters) shares the sink of
+# CVE-2026-115332 but the flow the engine shows passes through the `group_by` entry of the same
+# dict, not through property_name -- left out of ORDER for that reason (draft in evidence/drafts).
+LOTUS=https://github.com/uselotus/lotus
+LOTUS_AGG="backend/metering_billing/aggregation|billable_metrics.py"
+ARGS[CVE-2026-115332]="lotus-115331 $LOTUS 0.10.2 python taint-flow-python-default - $LOTUS_AGG 603 create_metric"
+VIA[CVE-2026-115332]=billable_metrics.py:564
+VER[CVE-2026-115332]="\`f908380b\`（影响 <= 0.10.2，\`main\` 仍未修复）"
+TYPE[CVE-2026-115332]="SQL 注入（\`subscription_filter_keys\` 作为未加引号的 group-by 标识符拼入聚合查询 → \`cursor.execute\`）"
+FLOW[CVE-2026-115332]="组织设置 \`subscription_filter_keys\` → \`groupby\` → \`Template(COUNTER_CAGG_QUERY).render()\` → \`cursor.execute(day_query)\`（\`billable_metrics.py:603\`）"
+ARGS[CVE-2026-115330]="lotus-115331 $LOTUS 0.10.2 python taint-flow-python-default - $LOTUS_AGG 654 validate_data"
+VIA[CVE-2026-115330]=billable_metrics.py:738
+VER[CVE-2026-115330]="\`f908380b\`（影响 <= 0.10.2，\`main\` 仍未修复）"
+TYPE[CVE-2026-115330]="SQL 注入（自定义 SQL 的堆叠语句 → \`cursor.execute\`）"
+FLOW[CVE-2026-115330]="\`POST /app/metrics/\` 的 \`custom_sql\` → \`Template(combined_query).render()\` → \`cursor.execute(query)\`（\`billable_metrics.py:654\`）"
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278 CVE-2024-10833 CVE-2026-77246 CVE-2026-77247 CVE-2026-77248 CVE-2026-77255 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77260 CVE-2026-77262 CVE-2026-77266 CVE-2026-77269 CVE-2026-77270 CVE-2026-115332 CVE-2026-115330)   # 34 submitted (ten batches) + the eleventh batch (db-gpt, mcp-atlassian) + lotus (twelfth); CVE-2026-25895, CVE-2019-10867 and CVE-2026-115331 are partial and left out
 
 # VER[cve] (comment table, "项目 · 复现版本" column) names ONE version since the tenth batch — the author
 # asked (2026-12-29) not to mention both the reproduction commit and the fix commit there; the fix
 # commit stays in the report (sections 1 and 3.5). Earlier VER entries keep the old two-SHA wording.
+# The author then asked (2026-12-29) that it be clear exactly WHICH versions are affected: reports/README.md
+# got separate 影响版本 / 复现版本 columns, and from the eleventh batch on VER is written as
+#   `<short sha>（影响 <advisory range>）`   e.g.  `d5bb4e63`（影响 <= 0.9.3）
+# — one commit, plus the advisory's affected range; no fix commit.
+# Never use a top-level variable named `cve`/`id`/`run` here: callers source this file and keep using their own.
 # Split one entry into shell variables: id url ref lang pack rule rule_disp subdir suffix line entry
 #   rule      path passed to run_target.sh ("" = the engine's example rule config)
 #   rule_disp the same rule as shown in the transcript (relative to the vuln/ root)

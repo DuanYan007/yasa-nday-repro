@@ -7,7 +7,9 @@
 #   rule-config  defaults to the engine's example rule config for that language
 #   subdir       optional path inside the repo; restricts the scan to that directory
 # Env: YASA_TIMEOUT (seconds, default 3600), YASA_WORKERS (default 8),
-#      YASA_ENTRYPOINT_MODE (BOTH default / ONLY_CUSTOM / SELF_COLLECT)
+#      YASA_ENTRYPOINT_MODE (BOTH default / ONLY_CUSTOM / SELF_COLLECT),
+#      RUN_TAG (optional suffix for the evidence/runs/<label> directory, e.g. "ext2" for a re-scan
+#      of the same checkout with another rule file)
 set -euo pipefail
 id=$1; url=$2; ref=$3; lang=$4
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,7 +35,7 @@ fi
 git -C "$src" checkout -q --detach "$ref"
 sha=$(git -C "$src" rev-parse HEAD)
 
-label="${id}__$(echo "$ref" | tr '/' '_')${subdir:+__$(echo "$subdir" | tr '/' '_')}"
+label="${id}__$(echo "$ref" | tr '/' '_')${subdir:+__$(echo "$subdir" | tr '/' '_')}${RUN_TAG:+.$RUN_TAG}"
 run="$root/evidence/runs/$label"
 mkdir -p "$run"
 scan_path="$src${subdir:+/$subdir}"
