@@ -5,7 +5,7 @@
 # several flows reach the same sink and the shortest is not the one the CVE is about.
 # TMO[cve] (optional) is the scan timeout in seconds for the screenshot run (default 1200).
 # Sourced by repro_all.sh and shoot.sh.
-declare -A ARGS MODE VIA TMO VER TYPE FLOW HTTPONLY
+declare -A ARGS MODE VIA TMO VER TYPE FLOW HTTPONLY ATTR
 GVA=https://github.com/flipped-aurora/gin-vue-admin
 ARGS[CVE-2021-43857]="gerapy https://github.com/Gerapy/Gerapy v0.9.7 python taint-flow-python-default - gerapy/server/core|views.py 259 project_configure"
 ARGS[CVE-2021-32849]="gerapy https://github.com/Gerapy/Gerapy v0.9.7 python taint-flow-python-default - gerapy/server/core|views.py 339 project_clone"
@@ -245,7 +245,45 @@ FLOW[CVE-2024-10831]="\`POST /knowledge/{space_name}/document/upload\` 的 \`doc
 # CVE-2024-53305 (whoogle-search 466cb63d, app|models/config.py 265 before_request_func) is a partial: the
 # pickle.loads sink and call chain are reported, but the SOURCE is os.getenv (line 64), not the `preferences`
 # request parameter -- left out of ORDER on the author's call (2027-01-02); draft in evidence/drafts.
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278 CVE-2024-10833 CVE-2026-77246 CVE-2026-77247 CVE-2026-77248 CVE-2026-77255 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77260 CVE-2026-77262 CVE-2026-77266 CVE-2026-77269 CVE-2026-77270 CVE-2026-115332 CVE-2026-115330 CVE-2024-10902 CVE-2024-10831)   # 49 submitted (twelve batches) + the thirteenth batch (DB-GPT v0.6.0 x2); CVE-2026-25895, CVE-2019-10867, CVE-2026-115331 and CVE-2024-53305 are partial and left out
+# ---- fourteenth batch (2027-01-02): mkdocs dev server + crawl4ai Docker API hooks. Stock rules only.
+# mkdocs 1.2.2 (package `mkdocs`, 61 files): the WSGI handler `_serve_request` is reached from the CLI entry
+# `serve_command` (fullCallGraphMade, __main__.py -> serve() -> LiveReloadServer.__init__ -> set_app ->
+# serve_request -> _serve_request); `path` = environ["PATH_INFO"] (line 167) is a rule identifier source and
+# the flow ends at open(file_path, "rb") (line 202). Several 10-step flows reach 202 from this entry (sources
+# at livereload/__init__.py:179, config/base.py:62); pin the transcript to the one whose SOURCE is line 167.
+ARGS[CVE-2021-40978]="mkdocs-40978 https://github.com/mkdocs/mkdocs 1.2.2 python taint-flow-python-default - mkdocs|livereload/__init__.py 202 serve_command"
+VIA[CVE-2021-40978]=livereload/__init__.py:167
+VER[CVE-2021-40978]="\`52ed45a5\`（影响 1.2.2）"
+TYPE[CVE-2021-40978]="路径穿越 → 任意文件读取（内置开发服务器 \`mkdocs serve\`）"
+FLOW[CVE-2021-40978]="请求行 \`environ[\"PATH_INFO\"]\` → \`path\` → \`rel_file_path = path[…].lstrip(\"/\")\` → \`os.path.join(self.root, rel_file_path)\` → \`open(file_path, \"rb\")\`（\`livereload/__init__.py:202\`）"
+# crawl4ai v0.7.8 (Docker API, deploy/docker): POST /crawl body -> hooks_config -> handle_crawl_request ->
+# attach_user_hooks_to_crawler -> process_user_hooks_with_manager -> compile_hook -> exec(hook_code, namespace).
+# Several HTTP flows reach hook_manager.py:150 from `crawl` (stream / non-stream paths, three SOURCE marks);
+# pin the non-stream one that starts at the `crawl_request` parameter (server.py:593) and builds hooks_config
+# from crawl_request.hooks (server.py:611).
+ARGS[CVE-2026-26216]="crawl4ai-26216 https://github.com/unclecode/crawl4ai v0.7.8 python taint-flow-python-default - deploy/docker|hook_manager.py 150 crawl"
+VIA[CVE-2026-26216]=server.py:611
+HTTPONLY[CVE-2026-26216]=1
+VER[CVE-2026-26216]="\`60d61739\`（影响 < 0.8.0）"
+TYPE[CVE-2026-26216]="代码执行（\`/crawl\` 的 \`hooks.code\` 被 \`exec\`，沙箱允许 \`__import__\`）"
+FLOW[CVE-2026-26216]="\`POST /crawl\` 的 \`crawl_request.hooks.code\` → \`hooks_config\` → \`handle_crawl_request\` → \`attach_user_hooks_to_crawler\` → \`compile_hook\` → \`exec(hook_code, namespace)\`（\`hook_manager.py:150\`）"
+# CVE-2026-56266 (crawl4ai, same Docker API at ec560f13 / v0.8.6): the /screenshot and /pdf file writes
+# (server.py:508 / :546 open(abs_path, "wb")) are NOT reported by the stock engine -- the parameter is named
+# `body`, which the example rule also lists as a global identifier source, so PYTHON_INPUT is dropped at the
+# first read (the PR-8 defect); with the PR-8 patch both flows are reported. Draft in evidence/drafts.
+# mcp-context-forge v1.0.1 (python_sandbox_server, 2 files): the `execute_code` MCP tool's `code` parameter
+# -> sandbox.execute -> compile_restricted_exec -> exec(compiled.code, ...). The same flow is reported under
+# the MCPTool, FunctionTool and fullCallGraphMade attributes (and at three more eval/exec lines); pin the
+# transcript to the MCPTool result at the compile_restricted_exec exec (server_fastmcp.py:566).
+ARGS[CVE-2026-53710]="mcforge-53710 https://github.com/IBM/mcp-context-forge v1.0.1 python taint-flow-python-default - mcp-servers/python/python_sandbox_server/src|server_fastmcp.py 566 execute_code"
+ATTR[CVE-2026-53710]=MCPTool
+VER[CVE-2026-53710]="\`03531fc9\`（影响 <= 1.0.1）"
+TYPE[CVE-2026-53710]="代码执行（MCP 工具 \`execute_code\` 的 \`code\` 经 RestrictedPython 编译后 \`exec\`，沙箱可用 \`getattr\` 绕过）"
+FLOW[CVE-2026-53710]="MCP 工具 \`execute_code(code)\` → \`sandbox.execute(code)\` → \`compile_restricted_exec(code, \"<sandbox>\")\` → \`exec(compiled.code, safe_globals, local_vars)\`（\`server_fastmcp.py:566\`）"
+# CVE-2026-51886 (Langflow 1.8.3, /api/v1/validate/code -> exec, found with a 5-file sibling-layout tree under
+# targets/langflow-183/src/pv_validate) was already claimed in #57 by wpd623 on 2026-12-29 -- caught by the
+# pre-push duplicate check (2027-01-02 18:59 CST), never posted. Draft: evidence/drafts/CVE-2026-51886_langflow_python.md.
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278 CVE-2024-10833 CVE-2026-77246 CVE-2026-77247 CVE-2026-77248 CVE-2026-77255 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77260 CVE-2026-77262 CVE-2026-77266 CVE-2026-77269 CVE-2026-77270 CVE-2026-115332 CVE-2026-115330 CVE-2024-10902 CVE-2024-10831 CVE-2021-40978 CVE-2026-26216 CVE-2026-53710)   # 49 submitted (twelve batches) + the thirteenth batch (DB-GPT v0.6.0 x2) + the fourteenth batch (mkdocs, crawl4ai, mcp-context-forge); CVE-2026-25895, CVE-2019-10867, CVE-2026-115331, CVE-2024-53305 and CVE-2026-56266 are partial and left out
 
 # VER[cve] (comment table, "项目 · 复现版本" column) names ONE version since the tenth batch — the author
 # asked (2026-12-29) not to mention both the reproduction commit and the fix commit there; the fix

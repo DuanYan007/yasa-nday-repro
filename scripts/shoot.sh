@@ -44,7 +44,9 @@ via_arg=(); [ -n "${VIA[$cve]:-}" ] && via_arg=(--via "${VIA[$cve]}")
 # HTTPONLY[cve] (cve_table.sh): pin the route-collected `HTTP` result when the same flow is also
 # reported under a fullCallGraphMade entry (Python Flask handlers; see show_evidence.py --http).
 http_arg=(); [ -n "${HTTPONLY[$cve]:-}" ] && http_arg=(--http)
-say "\$ python3 -I scripts/show_evidence.py $relrun $suffix $line $entry${via_arg[1]:+ --via ${VIA[$cve]}}${HTTPONLY[$cve]:+ --http} --sarif-only"
+# ATTR[cve] (cve_table.sh): pin one entrypoint attribute other than HTTP (e.g. MCPTool), see show_evidence.py --attr.
+[ -z "${ATTR[$cve]:-}" ] || http_arg=(--attr "${ATTR[$cve]}")
+say "\$ python3 -I scripts/show_evidence.py $relrun $suffix $line $entry${via_arg[1]:+ --via ${VIA[$cve]}}${HTTPONLY[$cve]:+ --http}${ATTR[$cve]:+ --attr ${ATTR[$cve]}} --sarif-only"
 python3 -I scripts/show_evidence.py "$run" "$suffix" "$line" "$entry" "${via_arg[@]}" "${http_arg[@]}" --sarif-only | sed '$d'
 touch "$ROOT/evidence/shots/$cve.done"
 while [ ! -f "$ROOT/evidence/shots/$cve.captured" ]; do sleep 0.2; done
