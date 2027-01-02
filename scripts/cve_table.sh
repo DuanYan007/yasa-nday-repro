@@ -227,7 +227,25 @@ VIA[CVE-2026-115330]=billable_metrics.py:738
 VER[CVE-2026-115330]="\`f908380b\`（影响 <= 0.10.2，\`main\` 仍未修复）"
 TYPE[CVE-2026-115330]="SQL 注入（自定义 SQL 的堆叠语句 → \`cursor.execute\`）"
 FLOW[CVE-2026-115330]="\`POST /app/metrics/\` 的 \`custom_sql\` → \`Template(combined_query).render()\` → \`cursor.execute(query)\`（\`billable_metrics.py:654\`）"
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278 CVE-2024-10833 CVE-2026-77246 CVE-2026-77247 CVE-2026-77248 CVE-2026-77255 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77260 CVE-2026-77262 CVE-2026-77266 CVE-2026-77269 CVE-2026-77270 CVE-2026-115332 CVE-2026-115330)   # 34 submitted (ten batches) + the eleventh batch (db-gpt, mcp-atlassian) + lotus (twelfth); CVE-2026-25895, CVE-2019-10867 and CVE-2026-115331 are partial and left out
+# ---- thirteenth batch (2027-01-02): DB-GPT huntr family at tag v0.6.0 + whoogle-search pickle.
+# The two DB-GPT advisories name v0.6.0 only (OSV: introduced = last_affected = b3429556); 10902 was fixed by
+# ad1e8e27a5 (2025-01-03, "fix path traversal vulnerability (CVE-2024-10834)"), 10831 by the same 780ce803
+# as CVE-2024-10833 (flow B there: doc_file.filename). The whoogle cookie pickle was fixed by 223f00c3 (json).
+ARGS[CVE-2024-10902]="dbgpt-v060 $DBGPT v0.6.0 python taint-flow-python-default - dbgpt/serve/agent|plugin_hub.py 176 personal_agent_upload"
+HTTPONLY[CVE-2024-10902]=1
+VER[CVE-2024-10902]="\`b3429556\`（影响 <= 0.6.0）"
+TYPE[CVE-2024-10902]="路径穿越 → 任意文件写入（插件目录，可写入 \`__init__.py\` 导致 RCE）"
+FLOW[CVE-2024-10902]="\`POST /v1/personal/agent/upload\` 的 \`doc_file.filename\` → \`os.path.join(self.plugin_dir, …)\` → \`shutil.move\` / \`os.remove\`（\`plugin_hub.py:176\` / \`:172\`）"
+ARGS[CVE-2024-10831]="dbgpt-v060 $DBGPT v0.6.0 python taint-flow-python-default - dbgpt/app/knowledge|api.py 351 document_upload"
+VIA[CVE-2024-10831]=api.py:338
+HTTPONLY[CVE-2024-10831]=1
+VER[CVE-2024-10831]="\`b3429556\`（影响 <= 0.6.0）"
+TYPE[CVE-2024-10831]="路径穿越 → 任意文件写入（上传文件名 \`doc_file.filename\` 未校验）"
+FLOW[CVE-2024-10831]="\`POST /knowledge/{space_name}/document/upload\` 的 \`doc_file.filename\` → \`os.path.join(…, doc_file.filename)\` → \`shutil.move\`（\`api.py:351\`）"
+# CVE-2024-53305 (whoogle-search 466cb63d, app|models/config.py 265 before_request_func) is a partial: the
+# pickle.loads sink and call chain are reported, but the SOURCE is os.getenv (line 64), not the `preferences`
+# request parameter -- left out of ORDER on the author's call (2027-01-02); draft in evidence/drafts.
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278 CVE-2024-10833 CVE-2026-77246 CVE-2026-77247 CVE-2026-77248 CVE-2026-77255 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77260 CVE-2026-77262 CVE-2026-77266 CVE-2026-77269 CVE-2026-77270 CVE-2026-115332 CVE-2026-115330 CVE-2024-10902 CVE-2024-10831)   # 49 submitted (twelve batches) + the thirteenth batch (DB-GPT v0.6.0 x2); CVE-2026-25895, CVE-2019-10867, CVE-2026-115331 and CVE-2024-53305 are partial and left out
 
 # VER[cve] (comment table, "项目 · 复现版本" column) names ONE version since the tenth batch — the author
 # asked (2026-12-29) not to mention both the reproduction commit and the fix commit there; the fix

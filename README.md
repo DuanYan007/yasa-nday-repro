@@ -53,6 +53,8 @@
 | CVE-2026-77270（CVSS 6.5） | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian)（6.2k+） | Python | mcp-atlassian < 0.22.0 | `4067d1db`（v0.21.1 之后 61 个提交） | 路径穿越 → 任意文件读取并外传（MCP 工具） | 附件上传工具（Confluence / Jira）的 `file_path` → `open(file_path, "rb")` | [报告](CVE-2026-77270_mcp-atlassian_python.md) |
 | CVE-2026-115332（CVSS 8.8） | [uselotus/lotus](https://github.com/uselotus/lotus)（1.8k+） | Python | lotus ≤ 0.10.2（advisory 未标注修复版本，`main` 仍未修） | `f908380b`（tag 0.10.2） | SQL 注入（CWE-89） | 组织设置 `subscription_filter_keys` → `group_by` → `Template(COUNTER_CAGG_QUERY).render()` → `cursor.execute(day_query)` | [报告](CVE-2026-115332_lotus_python.md) |
 | CVE-2026-115330（CVSS 8.8） | [uselotus/lotus](https://github.com/uselotus/lotus)（1.8k+） | Python | lotus ≤ 0.10.2（advisory 未标注修复版本，`main` 仍未修） | `f908380b`（tag 0.10.2） | SQL 注入（CWE-89） | `POST /app/metrics/` 的 `custom_sql` → `Template(combined_query).render()` → `cursor.execute(query)` | [报告](CVE-2026-115330_lotus_python.md) |
+| CVE-2024-10902（CVSS 9.1） | [DB-GPT](https://github.com/eosphoros-ai/DB-GPT)（20.5k+） | Python | dbgpt 0.6.0（advisory 与 OSV 只标注 v0.6.0；修复提交 `ad1e8e27` 于 2025-01-03 合入，下一个发布版 v0.7.0 里该模块已迁移） | `b3429556`（tag v0.6.0） | 路径穿越 → 任意文件写入（插件目录，可写 `__init__.py` 导致 RCE） | `POST /v1/personal/agent/upload` 的 `doc_file.filename` → `os.path.join(self.plugin_dir, …)` → `shutil.move` / `os.remove`（`plugin_hub.py:176` / `:172`） | [报告](CVE-2024-10902_db-gpt_python.md) |
+| CVE-2024-10831（CVSS 9.1） | [DB-GPT](https://github.com/eosphoros-ai/DB-GPT)（20.5k+） | Python | dbgpt 0.6.0（advisory 与 OSV 只标注 v0.6.0；与 CVE-2024-10833 同一修复 `780ce803`，随 0.6.2 发布） | `b3429556`（tag v0.6.0） | 路径穿越 → 任意文件写入（上传文件名 `doc_file.filename` 未校验） | `POST /knowledge/{space_name}/document/upload` 的 `doc_file.filename` → `os.path.join(…, doc_file.filename)` → `shutil.move`（`api.py:351`） | [报告](CVE-2024-10831_db-gpt_python.md) |
 
 「影响版本」是 advisory 标注的受影响范围；「复现版本」是实际 checkout 并交给 YASA 扫描的那一个提交（短 SHA，括号里是它相对最近发布版的位置），都在影响范围之内。修复提交与完整的版本信息见各报告第 1 节。
 
@@ -65,11 +67,11 @@
 | 解析器 | `deps/uast4py/uast4py`、`deps/uast4go/uast4go`；PHP 为 tree-sitter-php 0.24.2（web-tree-sitter 0.26.8），JavaScript 为 @babel/parser 7.29.2（均为引擎的 npm 依赖） |
 | 操作系统 | Ubuntu 24.04 x86_64 |
 
-四十九个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default` / `taint-flow-php-default` / `taint-flow-javascript-default`），没有编写任何自定义 source/sink。其中四十个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`，含 PHP 的 1 个和 JavaScript 的 4 个）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完）；goshs 的三个共用 `rules/rule_config_goshs.json`（示例规则文件 + 3 个 `entrypoints` 项点名三个 net/http handler，入口模式仍为默认的 `BOTH`）；goshs v2 的 CVE-2026-66063（`rule_config_goshs_v2_66063.json`，+1 项）、zoraxy 的 CVE-2024-52010（`rule_config_zoraxy_52010.json`，+1 项）和 go-fastdfs 的 CVE-2023-1800（`rule_config_go-fastdfs_1800.json`，+1 项）同理；1Panel 的 CVE-2023-37477、CVE-2024-39907（`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`，各 +1 项）是 gin 项目、入口本可自采集，只是整仓数百个入口跑不完，用 `ONLY_CUSTOM` 只分析 advisory 指名的处理器。都见 `rules/`。复现版本均取修复提交之前的代码（见上表）；lotus 的两个尚无修复提交，取 advisory 标注的最后一个受影响版本 `0.10.2`。
+五十一个漏洞全部使用引擎自带的规则包（`taint-flow-python-default` / `taint-flow-golang-default` / `taint-flow-php-default` / `taint-flow-javascript-default`），没有编写任何自定义 source/sink。其中四十二个直接使用示例规则文件（`resource/example-rule-config/rule_config_*.json`，含 PHP 的 1 个和 JavaScript 的 4 个）；CVE-2025-7404 的规则文件是示例规则文件原样加一项 `entrypoints`（配合 `--entrypointMode ONLY_CUSTOM` 只分析 `ajax_config` 一个入口，因为整包 794 个入口跑不完）；goshs 的三个共用 `rules/rule_config_goshs.json`（示例规则文件 + 3 个 `entrypoints` 项点名三个 net/http handler，入口模式仍为默认的 `BOTH`）；goshs v2 的 CVE-2026-66063（`rule_config_goshs_v2_66063.json`，+1 项）、zoraxy 的 CVE-2024-52010（`rule_config_zoraxy_52010.json`，+1 项）和 go-fastdfs 的 CVE-2023-1800（`rule_config_go-fastdfs_1800.json`，+1 项）同理；1Panel 的 CVE-2023-37477、CVE-2024-39907（`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`，各 +1 项）是 gin 项目、入口本可自采集，只是整仓数百个入口跑不完，用 `ONLY_CUSTOM` 只分析 advisory 指名的处理器。都见 `rules/`。复现版本均取修复提交之前的代码（见上表）；lotus 的两个尚无修复提交，取 advisory 标注的最后一个受影响版本 `0.10.2`。
 
 ## 目录
 
-- `CVE-*.md`：四十九份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
+- `CVE-*.md`：五十一份复现报告，结构按 #57 的报告模板（漏洞背景 / 复现步骤 / 分析过程 / 复现结果 / 经验总结）。
 - `evidence/<CVE>/`：`yasa.log`（控制台输出）、`report.sarif`（原始报告）、`findings.tsv`（finding 列表）、`meta.txt`（目标 commit 与规则）、`scan_summary.json`。本地绝对路径已替换为 `$VULN`。每个目录都与同名的 `screenshots/<CVE>.png` 来自同一次运行。
 - `screenshots/<CVE>.png`：终端复现截图（已内嵌在各报告第 4 节）。
 - `rules/`：带 `entrypoints` 项的规则文件——`rule_config_calibre-web_7404.json`、`rule_config_goshs_v2_66063.json`、`rule_config_zoraxy_52010.json`、`rule_config_1panel_37477.json`、`rule_config_1panel_39907.json`（各 +1 项）、`rule_config_goshs.json`（+3 项）、`rule_config_go-fastdfs_1800.json`（+1 项）。
@@ -96,7 +98,7 @@
 
 ## 通用流程
 
-四十九个漏洞按同一套流程复现，可以直接套用到其他 CVE：
+五十一个漏洞按同一套流程复现，可以直接套用到其他 CVE：
 
 1. 从 advisory 读出目标项目、影响版本和修复提交，取修复提交的父提交（或 advisory 标注的最后一个漏洞版本）作为复现版本。
 2. 用修复提交的 diff 定位漏洞函数所在目录，只对该目录做定向扫描（全仓扫描慢且噪声大）；目录本身仍然很大时，用规则文件的 `entrypoints` + `--entrypointMode ONLY_CUSTOM` 只分析 diff 涉及的入口（CVE-2025-7404）。Go 项目有两点不同：net/http 项目的路由引擎不采集，范围里没有 `main()` 时自带采集器一个入口都没有；规则文件 `entrypoints` 的 `filePath` 相对扫描根目录（`--sourcePath`）解析，只扫子目录时路径要跟着扫描根改（goshs 第一次只扫 `httpserver/` 时写成 `/httpserver/updown.go`，一个入口都没匹配上）——goshs 的做法是整仓扫描（体积小）并用 `entrypoints` 点名三个 handler。PHP 项目只从 `*Controller` 类的带参公开方法收集入口（规则文件的 `entrypoints` 对 PHP 不生效），所以候选只挑修复提交改到 Symfony / Laravel 控制器、且 sink 写在第一个 `throw` 之前的 CVE，直接扫控制器目录；JavaScript 项目先看修复 diff 确认源和 sink 在哪个文件，`--sourcePath` 可以直接给文件（claude-code-templates 的目录扫描被压缩打包产物拖到超时，改为只扫 `sandbox-server.js`）。
