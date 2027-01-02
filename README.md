@@ -59,6 +59,7 @@
 | CVE-2026-26216（CVSS 10.0） | [crawl4ai](https://github.com/unclecode/crawl4ai)（89.5k+） | Python | crawl4ai < 0.8.0（自带的 Docker API 服务器；修复提交 `f6f7f1b5` 即 v0.8.0 发布提交，2026-01-17） | `60d61739`（tag v0.7.8） | 代码执行（`/crawl` 的 `hooks.code` 被 `exec`，沙箱白名单含 `__import__`） | `POST /crawl` 的 `crawl_request.hooks.code` → `hooks_config` → `handle_crawl_request` → `attach_user_hooks_to_crawler` → `compile_hook` → `exec(hook_code, namespace)`（`hook_manager.py:150`） | [报告](CVE-2026-26216_crawl4ai_python.md) |
 | CVE-2026-53710（CVSS 10.0） | [mcp-context-forge](https://github.com/IBM/mcp-context-forge)（5.0k+） | Python | mcp-contextforge-gateway <= 1.0.1（`python_sandbox_server` 子项目；修复提交 `63a2900e` 为 2026-05-25 的合并提交，修复版本 1.0.2） | `03531fc9`（tag v1.0.1） | 代码执行（MCP 工具 `execute_code` 的 `code` 经 RestrictedPython 编译后 `exec`，沙箱可用 `getattr` 绕过、HTTP 传输无鉴权） | MCP 工具 `execute_code(code)` → `sandbox.execute(code)` → `compile_restricted_exec(code, "<sandbox>")` → `exec(compiled.code, safe_globals, local_vars)`（`server_fastmcp.py:566`） | [报告](CVE-2026-53710_mcp-context-forge_python.md) |
 | CVE-2026-54549（CVSS 8.3） | [meta-ads-mcp](https://github.com/pipeboard-co/meta-ads-mcp)（1.4k+） | Python | meta-ads-mcp < 1.0.115（修复提交 `7d992633`，修复版本 1.0.115） | `e4f872bb`（tag 1.0.113） | SSRF（MCP 工具 `upload_ad_image` 的 `image_url` 被服务端直接请求：`follow_redirects=True`，不校验协议 / 主机 / IP） | MCP 工具 `upload_ad_image(…, image_url)` → `try_multiple_download_methods(image_url)` → `download_image(url)` → `httpx.AsyncClient(follow_redirects=True, …).get(url)`（`core/utils.py:168`） | [报告](CVE-2026-54549_meta-ads-mcp_python.md) |
+| CVE-2023-5572（CVSS 10.0） | [vrite](https://github.com/vriteio/vrite)（2.3k+） | JavaScript | `@vrite/sdk` < 0.3.0（后端服务与 SDK 同仓发布，修复提交 `1877683b` 为 0.3.0 的后端重写） | `09b18322`（修复提交的父提交，0.2.1） | SSRF（`/proxy*` 的 `url` 参数被服务端用 `axios.get` 直接请求：只拦 localhost 和点分十进制 IPv4，可绕过，响应回显） | `GET /proxy*` 的 `url` 参数（`request.query.url`）→ `axios.get(targetURL, …)`（`apps/backend/app/src/app.ts:87`） | [报告](CVE-2023-5572_vrite_javascript.md) |
 
 「影响版本」是 advisory 标注的受影响范围；「复现版本」是实际 checkout 并交给 YASA 扫描的那一个提交（短 SHA，括号里是它相对最近发布版的位置），都在影响范围之内。修复提交与完整的版本信息见各报告第 1 节。
 
@@ -148,7 +149,8 @@ node -r tsx/cjs src/main.ts \
   --report ./report --workerCount 8
 
 # n8n CVE-2023-27562：主进程包；claude-code-templates CVE-2026-73222 则把 --sourcePath 直接指到 cli-tool/src/sandbox-server.js 这一个文件；
-# FUXA 的 CVE-2026-25951 / CVE-2023-31718 则扫 server/api 目录（引擎会顺着 require 把目录外的 server/runtime/utils.js 一并分析）：
+# FUXA 的 CVE-2026-25951 / CVE-2023-31718 则扫 server/api 目录（引擎会顺着 require 把目录外的 server/runtime/utils.js 一并分析）；
+# vrite 的 CVE-2023-5572 只扫 apps/backend/app/src（2 个文件）：
 node -r tsx/cjs src/main.ts \
   --language javascript \
   --sourcePath /path/to/n8n/packages/cli/src \

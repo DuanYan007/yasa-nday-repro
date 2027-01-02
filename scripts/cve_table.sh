@@ -292,7 +292,26 @@ ATTR[CVE-2026-54549]=MCPTool
 VER[CVE-2026-54549]="\`e4f872bb\`（影响 < 1.0.115）"
 TYPE[CVE-2026-54549]="SSRF（MCP 工具 \`upload_ad_image\` 的 \`image_url\` 被服务端直接请求：跟随重定向，不校验目标地址）"
 FLOW[CVE-2026-54549]="MCP 工具 \`upload_ad_image(account_id, …, image_url)\` → \`try_multiple_download_methods(image_url)\` → \`download_image(url)\` → \`httpx.AsyncClient(follow_redirects=True, …).get(url)\`（\`core/utils.py:168\`）"
-ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278 CVE-2024-10833 CVE-2026-77246 CVE-2026-77247 CVE-2026-77248 CVE-2026-77255 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77260 CVE-2026-77262 CVE-2026-77266 CVE-2026-77269 CVE-2026-77270 CVE-2026-115332 CVE-2026-115330 CVE-2024-10902 CVE-2024-10831 CVE-2021-40978 CVE-2026-26216 CVE-2026-53710 CVE-2026-54549)   # 54 submitted (fourteen batches) + the fifteenth batch (meta-ads-mcp), pending the author's go-ahead; CVE-2026-25895, CVE-2019-10867, CVE-2026-115331, CVE-2024-53305, CVE-2026-56266 and CVE-2025-2945 are partial and left out
+# 2027-01-02 sixteenth batch (stock rule file only), JavaScript line. The route is an anonymous handler registered
+# inside the module code (fastify.get), so the entry attribute is fullCallGraphMade rather than HTTP and the
+# transcript is pinned by sink line. vrite 0.2.1 (apps/backend/app/src, 2 files, <1 s): GET /proxy* reads
+# request.query.url and passes it to axios.get (app.ts:87); the same flow is also reported under
+# fullfileManagerMade, hence ATTR=fullCallGraphMade.
+# CVE-2023-34238 (gatsby@5.9.0, packages/gatsby/src/utils, start-server.ts:417 fs.readFileSync <- req.query.moduleId,
+# entry startServer) is PARTIAL and left out: the advisory lists two paths and the example rules only cover
+# __original-stack-frame; __file-code-frame's sink fs.readFile (:543) has no rule. Report in evidence/drafts/, raw
+# capture in evidence/shots/raw/, transcript run in evidence/shot_runs/CVE-2023-34238/ (author, 2027-01-02 22:5x:
+# "提交可提交的" -> only the full reproduction goes). The entry is kept below, commented, in case it is submitted later.
+ARGS[CVE-2023-5572]="vrite-5572 https://github.com/vriteio/vrite 09b1832223 javascript taint-flow-javascript-default - apps/backend/app/src|app.ts 87 "
+ATTR[CVE-2023-5572]=fullCallGraphMade
+VER[CVE-2023-5572]="\`09b18322\`（影响 < 0.3.0）"
+TYPE[CVE-2023-5572]="SSRF（\`GET /proxy*\` 的 \`url\` 参数被服务端用 \`axios.get\` 直接请求：只拦 localhost 和点分十进制 IPv4，可绕过，响应回显）"
+FLOW[CVE-2023-5572]="\`GET /proxy*\` 的 \`url\` 参数（\`request.query.url\`）→ \`axios.get(targetURL, …)\`（\`apps/backend/app/src/app.ts:87\`）"
+# ARGS[CVE-2023-34238]="gatsby-34238 https://github.com/gatsbyjs/gatsby gatsby@5.9.0 javascript taint-flow-javascript-default - packages/gatsby/src/utils|start-server.ts 417 startServer"
+# VER[CVE-2023-34238]="\`e95b10ae\`（tag gatsby@5.9.0，影响 <= 5.9.0）"
+# TYPE[CVE-2023-34238]="路径穿越 → 本地文件包含 / 任意文件读取（开发服务器 \`__original-stack-frame\` 接口；advisory 另一条 \`__file-code-frame\` 的 sink \`fs.readFile\` 不在示例规则里）"
+# FLOW[CVE-2023-34238]="\`GET /__original-stack-frame\` 的 \`moduleId\` 参数（\`req.query.moduleId\`）→ \`path.resolve(项目目录, …)\` → \`fs.readFileSync\`（\`packages/gatsby/src/utils/start-server.ts:417\`）"
+ORDER=(CVE-2021-43857 CVE-2021-32849 CVE-2025-54802 CVE-2024-31457 CVE-2025-66410 CVE-2025-7404 CVE-2024-8537 CVE-2024-8551 CVE-2024-8524 CVE-2025-6773 CVE-2025-6854 CVE-2026-73498 CVE-2026-77253 CVE-2026-35471 CVE-2026-35392 CVE-2026-35393 CVE-2026-66063 CVE-2026-22786 CVE-2024-52010 CVE-2023-37477 CVE-2024-39907 CVE-2023-1800 CVE-2024-30850 CVE-2024-33434 CVE-2022-44942 CVE-2022-0665 CVE-2023-27562 CVE-2026-73222 CVE-2026-25951 CVE-2023-31718 CVE-2024-22205 CVE-2024-22204 CVE-2025-61784 CVE-2025-6278 CVE-2024-10833 CVE-2026-77246 CVE-2026-77247 CVE-2026-77248 CVE-2026-77255 CVE-2026-77257 CVE-2026-77258 CVE-2026-77259 CVE-2026-77260 CVE-2026-77262 CVE-2026-77266 CVE-2026-77269 CVE-2026-77270 CVE-2026-115332 CVE-2026-115330 CVE-2024-10902 CVE-2024-10831 CVE-2021-40978 CVE-2026-26216 CVE-2026-53710 CVE-2026-54549 CVE-2023-5572)   # 56 (sixteen batches); CVE-2026-25895, CVE-2019-10867, CVE-2026-115331, CVE-2024-53305, CVE-2026-56266, CVE-2025-2945 and CVE-2023-34238 are partial and left out
 
 # VER[cve] (comment table, "项目 · 复现版本" column) names ONE version since the tenth batch — the author
 # asked (2026-12-29) not to mention both the reproduction commit and the fix commit there; the fix
